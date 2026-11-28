@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="he">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="דוח חודשי אוטומטי: תצפית סוף החודש, המולד ותחזית ראיית הירח החדש לראש חודש">
+<title>דוח חודשי - ראיית הירח</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #14183a; --navy2: #1d2552; --ink: #1b1f33; --muted: #5d6478;
+    --gold: #c9a45c; --gold2: #e8d5b7; --paper: #fffdf8; --line: #e7e0d0;
+    --yes: #1e7a43; --yes-bg: #dcf3e4; --maybe: #8a6100; --maybe-bg: #fff1c7;
+    --no: #a3202f; --no-bg: #fde0e3;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Heebo', 'Segoe UI', Arial, sans-serif; background: #eef0f5; color: var(--ink);
+         direction: rtl; min-height: 100vh; line-height: 1.65; }
+  .header { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%); color: var(--gold2);
+            padding: 28px 32px 20px; text-align: center; box-shadow: 0 4px 16px rgba(0,0,0,0.3); }
+  .header h1 { font-size: 2.2rem; letter-spacing: 2px; margin-bottom: 6px; }
+  .header p { font-size: 0.95rem; opacity: 0.75; }
+  .site-nav { display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin-top:14px; }
+  .site-nav a { color:var(--gold2); text-decoration:none; padding:7px 16px; border-radius:20px;
+                border:1px solid rgba(232,213,183,0.35); font-size:0.92rem; }
+  .site-nav a:hover { background:rgba(232,213,183,0.12); }
+  .site-nav a.active { background:var(--gold2); color:#1a1a2e; font-weight:600; }
+
+  /* Controls */
+  .controls { max-width: 980px; margin: 20px auto 0; padding: 0 16px; }
+  .ctl-card { background: #fff; border-radius: 14px; padding: 16px 18px; box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+              display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+  .ctl { display: flex; flex-direction: column; gap: 4px; }
+  .ctl label { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+  .ctl select { padding: 8px 10px; border: 1.5px solid #d1d9e0; border-radius: 8px; font: inherit; background: #f8fafc; }
+  .month-nav { display: flex; align-items: center; gap: 6px; }
+  .month-nav select { min-width: 110px; }
+  .icon-btn { width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid #d1d9e0; background: #f8fafc;
+              cursor: pointer; font-size: 1.1rem; color: var(--navy2); }
+  .icon-btn:hover { background: #e9eef8; }
+  .btn { padding: 9px 18px; border: none; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; }
+  .btn-ghost { background: #eef2fb; color: var(--navy2); }
+  .btn-print { background: var(--navy2); color: #fff; }
+  .btn:hover { filter: brightness(1.08); }
+  .spacer { flex: 1; }
+
+  /* The report "paper" */
+  .paper { max-width: 980px; margin: 18px auto 40px; background: var(--paper); border-radius: 18px;
+           box-shadow: 0 10px 40px rgba(20,24,58,0.12); overflow: hidden; }
+  .hero { position: relative; background: radial-gradient(ellipse at 20% 0%, #33407e 0%, var(--navy) 60%);
+          color: var(--gold2); text-align: center; padding: 30px 24px 26px; overflow: hidden; }
+  .hero .stars { position: absolute; inset: 0; pointer-events: none; opacity: .55; }
+  .hero .bsd { position: absolute; top: 12px; right: 18px; font-size: .85rem; opacity: .8; }
+  .hero .blessing { font-size: .95rem; opacity: .85; }
+  .hero h2 { font-family: 'Frank Ruhl Libre', serif; font-weight: 900; font-size: 2.6rem; letter-spacing: 1px;
+             color: #f3dfb0; text-shadow: 0 2px 18px rgba(201,164,92,.35); }
+  .hero .sub { font-size: .95rem; opacity: .85; }
+  .hero .month-title { margin-top: 14px; display: inline-block; padding: 6px 22px; border-radius: 30px;
+                       border: 1px solid rgba(232,213,183,.45); font-family: 'Frank Ruhl Libre', serif;
+                       font-size: 1.35rem; font-weight: 700; background: rgba(255,255,255,.05); }
+  .hero .hero-moon { position: absolute; left: 34px; top: 26px; }
+
+  .rc-banner { background: linear-gradient(90deg, #f6ead0, #fbf4e4, #f6ead0); border-bottom: 1px solid var(--line);
+               text-align: center; padding: 12px 18px; font-size: 1.08rem; color: #5a4211; }
+  .rc-banner b { color: #3d2c07; }
+
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 18px 22px 4px; }
+  .tile { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; position: relative; }
+  .tile .k { font-size: .78rem; color: var(--muted); font-weight: 600; }
+  .tile .v { font-size: 1.25rem; font-weight: 700; color: var(--navy); line-height: 1.3; }
+  .tile .s { font-size: .82rem; color: var(--muted); }
+  .tile .ico { position: absolute; left: 10px; top: 10px; }
+
+  .section { padding: 18px 30px 8px; }
+  .section h3 { font-family: 'Frank Ruhl Libre', serif; font-size: 1.45rem; color: var(--navy); margin-bottom: 10px;
+                display: flex; align-items: center; gap: 10px; }
+  .section h3::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--gold)); }
+  .section h4 { font-size: 1.05rem; color: var(--navy2); margin: 14px 0 6px; }
+  .para { margin: 0 0 10px; font-size: 1.02rem; }
+  .para .day { font-weight: 700; color: var(--navy); text-decoration: underline; text-decoration-color: var(--gold);
+               text-underline-offset: 4px; }
+  .tag { display: inline-block; font-size: .8rem; font-weight: 700; padding: 1px 10px; border-radius: 20px; margin-inline-start: 6px;
+         vertical-align: 1px; }
+  .tag.last { background: #1d2552; color: #f3dfb0; }
+  .tag.prep { background: #e9edf8; color: #1d2552; }
+  .vis-yes { background: var(--yes-bg); color: var(--yes); }
+  .vis-maybe { background: var(--maybe-bg); color: var(--maybe); }
+  .vis-no { background: var(--no-bg); color: var(--no); }
+  .callout { border-inline-start: 4px solid var(--gold); background: #fbf6ea; padding: 10px 14px; border-radius: 8px; margin: 8px 0 12px; }
+  .callout.south { border-color: #2f6fb5; background: #eef5fd; }
+
+  /* Timeline */
+  .timeline { display: flex; gap: 8px; overflow-x: auto; padding: 6px 2px 12px; }
+  .tday { flex: 1 0 96px; background: #fff; border: 1px solid var(--line); border-radius: 12px; text-align: center;
+          padding: 8px 6px; font-size: .8rem; position: relative; }
+  .tday .dn { font-weight: 700; color: var(--navy); font-size: .9rem; }
+  .tday .hd { color: var(--muted); }
+  .tday .ev { margin-top: 4px; border-radius: 6px; padding: 2px 4px; font-weight: 600; }
+  .tday.conj { border: 2px solid var(--gold); background: #fffaf0; }
+  .tday.rc { border-color: #2f6fb5; }
+  .tday .rcmark { position: absolute; top: -9px; right: 50%; transform: translateX(50%); background: #2f6fb5; color: #fff;
+                  font-size: .7rem; border-radius: 10px; padding: 0 8px; white-space: nowrap; }
+
+  .diagram { margin: 10px 0 16px; background: #0d1230; border-radius: 14px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+  .diagram svg { display: block; width: 100%; height: auto; }
+  .diagram .cap { color: #cfd6ef; font-size: .85rem; padding: 8px 14px; background: rgba(255,255,255,.04); }
+
+  /* Notes (editable) */
+  .notes { min-height: 70px; border: 1.5px dashed #d8cfb9; border-radius: 10px; padding: 10px 12px; background: #fff;
+           font-size: 1rem; outline: none; }
+  .notes:focus { border-color: var(--gold); background: #fffef9; }
+  .notes:empty::before { content: attr(data-placeholder); color: #a49c8a; }
+  .hint { font-size: .78rem; color: var(--muted); margin-top: 4px; }
+
+  /* Comparison */
+  .cmp-wrap { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; align-items: start; }
+  table.cmp { width: 100%; border-collapse: collapse; font-size: .9rem; background: #fff; border-radius: 10px; overflow: hidden; }
+  table.cmp th { background: var(--navy2); color: #f3dfb0; font-weight: 600; padding: 7px 6px; font-size: .82rem; }
+  table.cmp th small { display: block; font-weight: 400; opacity: .75; font-size: .72rem; }
+  table.cmp td { padding: 5px 6px; border-bottom: 1px solid #efe9db; text-align: center; }
+  table.cmp td:first-child { text-align: right; font-weight: 600; }
+  table.cmp tr.current td { background: #fff4d6; font-weight: 700; color: #3d2c07; }
+  table.cmp tr.current td:first-child::before { content: '★ '; color: var(--gold); }
+  .bar { display: inline-block; height: 6px; border-radius: 3px; background: var(--gold); vertical-align: middle; margin-inline-start: 4px; opacity: .8; }
+
+  .footer { text-align: center; padding: 22px 20px 30px; border-top: 1px solid var(--line); margin-top: 16px; }
+  .footer .bless { font-family: 'Frank Ruhl Libre', serif; font-size: 1.6rem; font-weight: 700; color: var(--navy); }
+  .footer .sig { display: inline-block; min-width: 240px; margin-top: 6px; padding: 4px 10px; border-radius: 8px; outline: none; }
+  .footer .sig:focus { background: #fff; box-shadow: 0 0 0 1.5px var(--gold); }
+  .meta { font-size: .76rem; color: var(--muted); text-align: center; padding: 0 20px 18px; }
+
+  .loading { text-align: center; padding: 60px 20px; color: var(--muted); }
+
+  @media (max-width: 760px) {
+    .header h1 { font-size: 1.5rem; }
+    .tiles { grid-template-columns: repeat(2, 1fr); padding: 14px 14px 4px; }
+    .section { padding: 14px 16px 6px; }
+    .cmp-wrap { grid-template-columns: 1fr; }
+    .hero h2 { font-size: 2rem; }
+    .hero .hero-moon { display: none; }
+  }
+
+  @media print {
+    @page { size: A4; margin: 10mm; }
+    body { background: #fff; }
+    .header, .controls, .no-print, .hint { display: none !important; }
+    .paper { box-shadow: none; margin: 0; max-width: none; border-radius: 0; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .notes { border: none; padding: 0; min-height: 0; }
+    .notes:empty { display: none; }
+    .page-break { break-before: page; }
+    .diagram, .tile, table.cmp, .callout, .timeline { break-inside: avoid; }
+    .timeline { overflow: visible; flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🌙 ראיית הירח</h1>
+  <p>חישוב אסטרונומי של זמני ראיית הירח לקביעת ראש חודש</p>
+  <nav class="site-nav"><a href="index.html">📅 טבלה שנתית</a><a href="moment.html">🕰️ רגע נתון</a><a href="report.html" class="active">📜 דוח חודשי</a></nav>
+</div>
+
+<div class="controls">
+  <div class="ctl-card">
+    <div class="ctl">
+      <label>חודש</label>
+      <div class="month-nav">
+        <button class="icon-btn" id="prevBtn" title="החודש הקודם">›</button>
+        <select id="monthSel"></select>
+        <select id="yearSel"></select>
+        <button class="icon-btn" id="nextBtn" title="החודש הבא">‹</button>
+      </div>
+    </div>
+    <div class="ctl">
+      <label>מיקום התצפית</label>
+      <select id="locSel">
+        <option value="IL-JER">ירושלים</option>
+        <option value="IL-ASH">אשדוד</option>
+        <option value="IL-TLV">תל אביב</option>
+        <option value="IL-HAI">חיפה</option>
+        <option value="IL-BEE">באר שבע</option>
+        <option value="IL-ELT">אילת</option>
+      </select>
+    </div>
+    <div class="ctl">
+      <label>אתר דרומי להמלצה</label>
+      <select id="southSel">
+        <option value="S-HZK">הר חזקיהו</option>
+        <option value="IL-ELT">אילת</option>
+        <option value="">ללא</option>
+      </select>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn btn-ghost" id="todayBtn">החודש הקרוב</button>
+    <button class="btn btn-print" onclick="window.print()">🖨️ הדפסה / PDF</button>
+  </div>
+</div>
+
+<div class="paper" id="paper"><div class="loading">מחשב את הדוח…</div></div>
+
+<script src="astro.js"></script>
+<script src="report-engine.js"></script>
+<script>
+// ═══════════════════════════════════════════════════════════════
+// SETTINGS
+// ═══════════════════════════════════════════════════════════════
+const LOCS = {
+  'IL-JER': {name:'ירושלים',   lat:31.78, lon:35.22, tz:2, zone:'Asia/Jerusalem', alt:800},
+  'IL-ASH': {name:'אשדוד',     lat:31.80, lon:34.65, tz:2, zone:'Asia/Jerusalem', alt:0},
+  'IL-TLV': {name:'תל אביב',   lat:32.07, lon:34.78, tz:2, zone:'Asia/Jerusalem', alt:0},
+  'IL-HAI': {name:'חיפה',      lat:32.82, lon:34.99, tz:2, zone:'Asia/Jerusalem', alt:0},
+  'IL-BEE': {name:'באר שבע',   lat:31.25, lon:34.79, tz:2, zone:'Asia/Jerusalem', alt:280},
+  'IL-ELT': {name:'אילת',      lat:29.56, lon:34.95, tz:2, zone:'Asia/Jerusalem', alt:0},
+  'S-HZK':  {name:'הר חזקיהו', lat:29.60, lon:34.93, tz:2, zone:'Asia/Jerusalem', alt:300},
+};
+
+// Historical sightings (from the monthly reports): lag (min), illuminated %, distance (k km),
+// time the moon was identified relative to sunset (min; negative = before sunset).
+const HISTORY = [
+  ['כסלו ה׳תשפ״ב', 79, 4.44, 359, -22],
+  ['אב ה׳תש״ס',     78, 3.78, 363, -10],
+  ['שבט ה׳תש״פ',    87, 2.99, 400,  -8],
+  ['כסלו ה׳תשס״א',  77, 2.64, 399,  -7],
+  ['תמוז ה׳תשס״א',  67, 2.04, 364,  -1],
+  ['חשוון ה׳תשס״ג', 55, 2.18, 358,   0],
+  ['אדר ה׳תשס״א',   61, 1.73, 403,   8],
+  ['אב ה׳תשס״ד',    63, 1.59, 401,  10],
+  ['חשוון ה׳תשנ״ח', 57, 1.58, 395,  15],
+  ['ניסן ה׳תשנ״ט',  50, 1.19, 365,  17],
+  ['תשרי ה׳תשס״א',  44, 1.04, 376,  19],
+  ['תשרי ה׳תשס״ה',  39, 1.31, 382,  21],
+];
+
+const DEFAULT_SIG = 'מאחל: הרב מגדי שמואל · פלאפון: 053-5001171';
+
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+};
+const f2 = x => (x == null || isNaN(x)) ? '—' : x.toFixed(2);
+const f1 = x => (x == null || isNaN(x)) ? '—' : x.toFixed(1);
+const r0 = x => (x == null || isNaN(x)) ? '—' : String(Math.round(x));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const bMonth = n => 'ב' + n;   // "בחשוון"
+
+// ═══════════════════════════════════════════════════════════════
+// MOON DRAWING
+// ═══════════════════════════════════════════════════════════════
+// Crescent path centred at 0,0 with radius r; bright limb toward +x. k = illuminated fraction 0..1
+function crescentPath(r, k) {
+  const tx = r*(1 - 2*k), sweep = tx >= 0 ? 0 : 1;
+  return `M0 ${-r} A${r} ${r} 0 0 1 0 ${r} A${Math.abs(tx).toFixed(2)} ${r} 0 0 ${sweep} 0 ${-r}Z`;
+}
+// limbAngle: bright-limb direction measured from up toward +x (clockwise on screen)
+function moonSVG(cx, cy, r, illumPct, limbAngle, opts = {}) {
+  const kShow = Math.min(0.5, (opts.exaggerate === false ? illumPct/100 : 0.12 + illumPct/100*1.6));
+  const rot = (limbAngle - 90).toFixed(1);
+  return `<g transform="translate(${cx.toFixed(1)},${cy.toFixed(1)}) rotate(${rot})">
+    <circle r="${r}" fill="${opts.dark || '#2a3158'}" opacity="${opts.darkOpacity ?? .3}"/>
+    <path d="${crescentPath(r, kShow)}" fill="${opts.fill || '#ffe27a'}" ${opts.glow ? 'filter="url(#glow)"' : ''}/>
+  </g>`;
+}
+function moonIcon(size, illumPct, limbAngle, bg) {
+  const r = size/2 - 1;
+  return `<svg width="${size}" height="${size}" viewBox="${-size/2} ${-size/2} ${size} ${size}" aria-hidden="true">
+    ${moonSVG(0, 0, r, illumPct, limbAngle, {dark: bg || '#d8dbe6', darkOpacity: 1, fill: '#f2c94c'})}</svg>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// HORIZON DIAGRAM
+// ═══════════════════════════════════════════════════════════════
+// side: 'east' (dawn) or 'west' (dusk). sun: {az}; items: [{az, alt, illum, limb, title, lines[], cls, horizonAz, horizonLabel}]
+function horizonDiagram(side, sun, items, sunLabel) {
+  const W = 900, padL = 60, padR = 60, padT = 24, padB = 74;
+  const azs = [sun.az, ...items.map(i => i.az), ...items.filter(i => i.horizonAz != null).map(i => i.horizonAz)];
+  let azMin = Math.min(...azs) - 9, azMax = Math.max(...azs) + 9;
+  if (azMax - azMin < 50) { const c = (azMax + azMin)/2; azMin = c - 25; azMax = c + 25; }
+  azMin = Math.floor(azMin/5)*5; azMax = Math.ceil(azMax/5)*5;
+  const altMax = Math.max(12, Math.ceil((Math.max(...items.map(i => i.alt)) + 5)/5)*5);
+  const sc = (W - padL - padR)/(azMax - azMin);
+  const H = Math.round(padT + altMax*sc + padB);
+  const y0 = padT + altMax*sc;
+  const X = az => padL + (az - azMin)*sc;
+  const Y = alt => y0 - alt*sc;
+  const dawn = side === 'east';
+
+  let s = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="Heebo, Segoe UI, Arial" style="direction:ltr">
+  <defs>
+    <linearGradient id="sky-${side}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b1030"/><stop offset=".55" stop-color="${dawn ? '#24306a' : '#2b2f6b'}"/>
+      <stop offset=".85" stop-color="${dawn ? '#c2668a' : '#d0705a'}"/><stop offset="1" stop-color="${dawn ? '#f2b36b' : '#f6a54e'}"/>
+    </linearGradient>
+    <radialGradient id="sunglow-${side}"><stop offset="0" stop-color="#fff3b0"/><stop offset=".35" stop-color="#ffd25a" stop-opacity=".9"/><stop offset="1" stop-color="#ff9a3c" stop-opacity="0"/></radialGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="${W}" height="${y0}" fill="url(#sky-${side})"/>`;
+  // stars
+  let seed = side === 'east' ? 7 : 13;
+  const rnd = () => (seed = (seed*9301 + 49297) % 233280)/233280;
+  for (let i = 0; i < 60; i++) {
+    const x = rnd()*W, y = rnd()*y0*0.55;
+    s += `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${(rnd()*1.1 + .3).toFixed(2)}" fill="#fff" opacity="${(rnd()*.6 + .2).toFixed(2)}"/>`;
+  }
+  // altitude grid
+  for (let a = 5; a <= altMax; a += 5) {
+    s += `<line x1="${padL}" x2="${W-padR}" y1="${Y(a)}" y2="${Y(a)}" stroke="#fff" stroke-opacity="${a%10 ? .05 : .11}" stroke-dasharray="${a%10 ? '2 6' : '4 4'}"/>`;
+    if (a % 10 === 0) s += `<text x="${W-padR+10}" y="${Y(a)+4}" fill="#cfd6ef" font-size="13" text-anchor="start">${a}°</text>`;
+  }
+  s += `<text x="${W-padR+10}" y="${padT-6}" fill="#9aa5cf" font-size="11" text-anchor="start">גובה</text>`;
+  // sun glow
+  s += `<circle cx="${X(sun.az)}" cy="${y0}" r="70" fill="url(#sunglow-${side})" opacity=".85"/>`;
+  // moon paths from horizon point to position
+  for (const it of items) {
+    if (it.horizonAz == null) continue;
+    s += `<line x1="${X(it.horizonAz)}" y1="${y0}" x2="${X(it.az)}" y2="${Y(it.alt)}" stroke="#ffe7a0" stroke-opacity=".55" stroke-width="1.4" stroke-dasharray="3 5"/>`;
+    s += `<circle cx="${X(it.horizonAz)}" cy="${y0}" r="3.2" fill="#ffe7a0"/>`;
+  }
+  // ground
+  s += `<rect y="${y0}" width="${W}" height="${H-y0}" fill="#0a0d1f"/>
+        <path d="M0 ${y0} ${Array.from({length: 24}, (_, i) => `L${(i+1)*W/24} ${y0 + (i%3 === 1 ? 3 : 0)}`).join(' ')} L${W} ${H} L0 ${H}Z" fill="#111633"/>
+        <line x1="0" x2="${W}" y1="${y0}" y2="${y0}" stroke="#e8d5b7" stroke-opacity=".7"/>`;
+  // sun disk (half)
+  s += `<circle cx="${X(sun.az)}" cy="${y0}" r="13" fill="#ffd54a" stroke="#fff3b0" stroke-width="1.5"/>
+        <rect x="${X(sun.az)-16}" y="${y0+0.5}" width="32" height="16" fill="#0a0d1f"/>`;
+  // azimuth ticks
+  for (let a = azMin; a <= azMax; a += 5) {
+    const big = a % 10 === 0;
+    s += `<line x1="${X(a)}" x2="${X(a)}" y1="${y0}" y2="${y0 + (big ? 9 : 5)}" stroke="#e8d5b7" stroke-opacity=".7"/>`;
+    if (big) s += `<text x="${X(a)}" y="${y0+24}" fill="#e8d5b7" font-size="13" text-anchor="middle">${a}°</text>`;
+  }
+  // labels
+  const leftWord = dawn ? 'צפון' : 'דרום', rightWord = dawn ? 'דרום' : 'צפון';
+  s += `<text x="${padL-6}" y="${y0+44}" fill="#9aa5cf" font-size="14" text-anchor="start">◄ ${leftWord}</text>
+        <text x="${W-padR+6}" y="${y0+44}" fill="#9aa5cf" font-size="14" text-anchor="end">${rightWord} ►</text>
+        <text x="${W/2}" y="${y0+62}" fill="#f3dfb0" font-size="15" font-weight="700" text-anchor="middle">${dawn ? 'אופק מזרחי — בזמן זריחת השמש' : 'אופק מערבי — בזמן שקיעת השמש'}</text>`;
+  s += `<text x="${X(sun.az)}" y="${y0+40}" fill="#ffd54a" font-size="12.5" text-anchor="middle" font-weight="700">${esc(sunLabel)}</text>`;
+  // horizon labels (moonrise/moonset times)
+  items.forEach((it, idx) => {
+    if (it.horizonAz == null || !it.horizonLabel) return;
+    s += `<text x="${X(it.horizonAz)}" y="${y0 - 8 - (idx % 2)*14}" fill="#ffe7a0" font-size="11.5" text-anchor="middle" opacity=".9">${esc(it.horizonLabel)}</text>`;
+  });
+  // moons + callouts
+  for (const it of items) {
+    const cx = X(it.az), cy = Y(it.alt);
+    s += moonSVG(cx, cy, 11, it.illum, it.limb, {glow: true});
+    const lines = [it.title, ...it.lines];
+    const w = Math.max(...lines.map(l => l.length))*7.1 + 22, h = 18*lines.length + 10;
+    // put the box on the side with more room
+    const onLeft = cx - padL > W - padR - cx;
+    let bx = onLeft ? cx - 26 - w : cx + 26;
+    bx = Math.max(6, Math.min(W - w - 6, bx));
+    let by = Math.max(6, Math.min(y0 - h - 6, cy - h/2));
+    const ax = onLeft ? bx + w : bx;
+    s += `<line x1="${cx + (onLeft ? -13 : 13)}" y1="${cy}" x2="${ax}" y2="${by + h/2}" stroke="#fff" stroke-opacity=".45" stroke-dasharray="2 3"/>
+      <g><rect x="${bx}" y="${by}" width="${w}" height="${h}" rx="9" fill="#0d1230" fill-opacity=".82" stroke="${it.color || '#e8d5b7'}" stroke-opacity=".8"/>
+      ${lines.map((l, i) => `<text x="${bx + w - 11}" y="${by + 22 + i*18}" fill="${i === 0 ? '#f3dfb0' : '#dfe4f6'}" font-size="${i === 0 ? 13.5 : 12.5}" font-weight="${i === 0 ? 700 : 400}" text-anchor="start" direction="rtl">${esc(l)}</text>`).join('')}</g>`;
+  }
+  return s + '</svg>';
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SCATTER (comparison)
+// ═══════════════════════════════════════════════════════════════
+function scatter(rows, cur) {
+  const W = 380, H = 300, pl = 40, pr = 14, pt = 16, pb = 40;
+  const all = cur ? [...rows, [cur.month, cur.lag, cur.illum]] : rows;
+  const xMax = Math.max(100, Math.ceil(Math.max(...all.map(r => r[1]))/10)*10 + 10);
+  const yMax = Math.max(5, Math.ceil(Math.max(...all.map(r => r[2]))));
+  const X = v => pl + v/xMax*(W - pl - pr), Y = v => H - pb - v/yMax*(H - pt - pb);
+  let s = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="Heebo, Arial" style="direction:ltr;width:100%;height:auto;background:#fff;border-radius:10px;border:1px solid #efe9db">`;
+  for (let x = 0; x <= xMax; x += 20) s += `<line x1="${X(x)}" x2="${X(x)}" y1="${pt}" y2="${H-pb}" stroke="#eee"/><text x="${X(x)}" y="${H-pb+15}" font-size="10" text-anchor="middle" fill="#777">${x}</text>`;
+  for (let y = 0; y <= yMax; y++) s += `<line x1="${pl}" x2="${W-pr}" y1="${Y(y)}" y2="${Y(y)}" stroke="#eee"/><text x="${pl-6}" y="${Y(y)+3}" font-size="10" text-anchor="end" fill="#777">${y}%</text>`;
+  s += `<text x="${(W+pl)/2}" y="${H-6}" font-size="11" text-anchor="middle" fill="#555">שרות הירח (דקות)</text>
+        <text x="12" y="${(H-pb+pt)/2}" font-size="11" text-anchor="middle" fill="#555" transform="rotate(-90 12 ${(H-pb+pt)/2})">חלק מואר</text>`;
+  for (const r of rows) {
+    const before = r[4] < 0;
+    s += `<circle cx="${X(r[1])}" cy="${Y(r[2])}" r="5" fill="${before ? '#2f6fb5' : '#7d8bb8'}" fill-opacity=".8"><title>${r[0]}: ${r[1]} דק׳, ${r[2]}%</title></circle>`;
+  }
+  if (cur) s += `<circle cx="${X(cur.lag)}" cy="${Y(cur.illum)}" r="9" fill="none" stroke="#c9a45c" stroke-width="2.5"/>
+     <circle cx="${X(cur.lag)}" cy="${Y(cur.illum)}" r="4.5" fill="#c9a45c"/>
+     <text x="${X(cur.lag)}" y="${Y(cur.illum)-13}" font-size="11.5" font-weight="700" text-anchor="middle" fill="#7a5a16">${esc(cur.month)}</text>`;
+  s += `<g font-size="10.5" fill="#555"><circle cx="${W-pr-8}" cy="${pt+6}" r="4.5" fill="#2f6fb5"/><text x="${W-pr-17}" y="${pt+10}" text-anchor="end">זוהה לפני השקיעה</text>
+        <circle cx="${W-pr-8}" cy="${pt+22}" r="4.5" fill="#7d8bb8"/><text x="${W-pr-17}" y="${pt+26}" text-anchor="end">זוהה אחרי השקיעה</text></g>`;
+  return s + '</svg>';
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TEXT
+// ═══════════════════════════════════════════════════════════════
+const dayRef = d => `<span class="day">ביום ${d.dayName}</span> ${d.hebDay} ${bMonth(d.hebMonth)} (${d.date})`;
+const southOf = (dAz, dawn) => {
+  // dAz = moon az − sun az. Azimuth grows from north through east to south and west.
+  // In the west (az ~ 180..360) a smaller azimuth is further south; in the east a larger one.
+  const south = dawn ? dAz > 0 : dAz < 0;
+  return south ? 'מדרום' : 'מצפון';
+};
+function verdictText(e) {
+  if (!(e.lagMin > 0)) return 'הירח שוקע לפני השמש — אין אפשרות ראייה.';
+  const c = e.assess.code;
+  if (c === 'A') return 'תנאי הראייה טובים — הירח צפוי להיראות בבירור בעין.';
+  if (c === 'B') return 'הירח צפוי להיראות בעין בתנאי שמיים טובים.';
+  if (c === 'C') return 'תצפית קשה — ייתכן שיידרש עזר אופטי (משקפת).';
+  if (c === 'D') return 'תצפית קשה מאוד — הירח ייראה רק במשקפת או בטלסקופ.';
+  return 'אין מתקיימת אפשרות ראייה באופקנו.';
+}
+function gradeTag(cls, text) { return `<span class="tag ${cls}">${esc(text)}</span>`; }
+
+function morningsHTML(R) {
+  const conjDate = R.conjDay.date;
+  const shown = R.mornings.filter(m => m.lagMin > 0 && m.date !== conjDate && (R.diagMornings.includes(m) || m.role === 'none'));
+  return shown.map(m => {
+    const role = m.role === 'last' ? `<span class="tag last">זוהי תצפית סוף החודש</span>`
+               : m.role === 'prep' ? `<span class="tag prep">הכנה לתצפית סוף החודש</span>` : '';
+    const weak = m.role === 'none' ? ` ${gradeTag(m.grade.cls, m.grade.text)}` : '';
+    return `<p class="para">${dayRef(m)}, זורח הירח בשעה ${m.moonrise}, כ-${r0(m.lagMin)} דקות לפני זריחת השמש (${m.sunrise}).
+      חלקו המואר בזמן זריחת השמש ${f2(m.atSunrise.illum)}%. ${role}${weak}</p>`;
+  }).join('');
+}
+
+function conjDayHTML(R) {
+  const c = R.conjDay;
+  let t = `${dayRef(c)}, `;
+  if (c.moonriseRelMin != null && c.moonriseRelMin > 0)
+    t += `זורחת השמש בשעה ${c.sunrise}, וכעבור ${r0(c.moonriseRelMin)} דקות זורח הירח כשחלקו המואר ${f2(c.illumAtSunrise)}%. `;
+  else if (c.moonriseRelMin != null)
+    t += `זורח הירח בשעה ${c.moonrise}, ${r0(-c.moonriseRelMin)} דקות לפני זריחת השמש, וחלקו המואר ${f2(c.illumAtSunrise)}% בלבד — אין אפשרות ראייה. `;
+  const below = c.eclLat < 0 ? 'מתחת' : 'מעל';
+  t += `במהלך סיבוב הירח סביב כדור הארץ, בשעה <b>${c.conjTime}</b> (המולד האסטרונומי) יחלוף הירח ${Math.abs(c.eclLat).toFixed(2)}° ${below} למישור המלקה, וחלקו המואר יתמזער ל-${f2(c.illumAtConj)}%. `;
+  if (c.moonsetRelMin != null && c.moonsetRelMin < 0)
+    t += `הירח שוקע בשעה ${c.moonset}, ${r0(-c.moonsetRelMin)} דקות לפני שקיעת השמש. `;
+  else if (c.moonsetRelMin != null && c.conjBeforeSunset)
+    t += `עד שקיעת הירח בשעה ${c.moonset} יגדל חלקו המואר ל-${f2(c.illumAtMoonset)}%. `;
+  t += `כמובן שאין מתקיימת אפשרות ראייה ביום זה בשום אופן ובשום מקום בעולם.`;
+  const dk = c.distKm/1000;
+  if (dk > 400) t += ` הירח רחוק מכדור הארץ (כ-${r0(dk)} אלף ק"מ), לכן התרחקותו מהשמש איטית.`;
+  else if (dk < 366) t += ` הירח קרוב לכדור הארץ (כ-${r0(dk)} אלף ק"מ), לכן התרחקותו מהשמש מהירה.`;
+  return `<p class="para">${t}</p>`;
+}
+
+function eveningsHTML(R) {
+  const ord = ['הערב הראשון לאחר המולד', 'הערב השני', 'הערב השלישי', 'הערב הרביעי'];
+  const upto = Math.min(R.evenings.length - 1, Math.max(R.obsIdx + 1, R.firstPossible + 1, 1));
+  return R.evenings.slice(0, upto + 1).map((e, i) => {
+    if (!e.vis) return '';
+    const age = e.ageH != null ? ` גיל הירח בשקיעה ${Math.floor(e.ageH)} שעות.` : '';
+    let t = `${dayRef(e)} — <i>${ord[i]}</i>: `;
+    if (e.lagMin > 0)
+      t += `בעת שקיעת השמש בשעה ${e.sunset} גדל חלקו המואר של הירח ל-${f2(e.atSunset.illum)}%, והירח ישקע ${r0(e.lagMin)} דקות אחרי השמש (בשעה ${e.moonset}).${age} `;
+    else
+      t += `בעת שקיעת השמש בשעה ${e.sunset} חלקו המואר ${f2(e.atSunset.illum)}%, אך הירח שוקע ${r0(-e.lagMin)} דקות לפני השמש. `;
+    t += gradeTag(e.lagMin > 0 ? e.assess.cls : 'vis-no', verdictText(e));
+    let extra = '';
+    if (R.southEve && R.southEve.date === e.date) {
+      const s = R.southEve;
+      extra = `<div class="callout south">🧭 ככל שמדרימים השרות גדל ויוטבו תנאי הראייה. <b>בהמלצתי לערוך תצפית ב${esc(R.south.name)}</b>:
+        שם השקיעה בשעה ${s.sunset}, החלק המואר ${f2(s.atSunset.illum)}% והשרות ${f1(s.lagMin)} דקות. ${gradeTag(s.assess.cls, s.assess.text)}</div>`;
+    }
+    return `<p class="para">${t}</p>${extra}`;
+  }).join('');
+}
+
+function whereHTML(R) {
+  const w = R.where;
+  if (!w) return '';
+  const e = w.eve;
+  const rel = southOf(w.dAz, false);
+  const pathRel = w.pathOffset != null ? southOf(w.pathOffset, false) : '';
+  const place = w.loc === R.loc ? '' : ` ב${esc(w.loc.name)}`;
+  let t = `בזמן שקיעת השמש${place} (${e.sunset}) באזימוט ${r0(w.sunAz)}°, יימצא הירח כ-${r0(Math.abs(w.dAz))}° ${rel} למקום שקיעת השמש, בגובה של ${f1(w.moonAlt)}°. `;
+  if (w.moonsetAz != null)
+    t += `הירח ישקע באזימוט ${r0(w.moonsetAz)}°, לכן מסלול שקיעת הירח יהיה כ-${r0(Math.abs(w.pathOffset))}° ${pathRel} למסלול שקיעת השמש. `;
+  if (w.sunAtMoonAlt)
+    t += `מיקום השמש בשעה ${w.sunAtMoonAlt} (גובהה אז ${f1(w.moonAlt)}°) יהיה מיקום הירח בזמן שקיעת השמש — אך כ-${r0(Math.abs(w.dAz))}° ${rel} לו.`;
+  const tip = rel === 'מדרום' ? 'משמאל לנקודת השקיעה (כשפונים מערבה)' : 'מימין לנקודת השקיעה (כשפונים מערבה)';
+  return `<h4>היכן יימצא הירח ${dayRef(e).replace(/<[^>]+>/g, '').replace(/^ביום /, 'ביום ')}${place}</h4>
+    <p class="para">${t}</p>
+    <div class="callout">🔭 חפשו את הירח נמוך מעל האופק, <b>${tip}</b>, כ-${r0(Math.max(5, e.lagMin*0.3))} דקות לאחר השקיעה. הזמן המיטבי לתצפית לפי Yallop: ${bestTimeStr(e, w.loc)}.</div>`;
+}
+function bestTimeStr(e, loc) {
+  if (!e.vis || !e.vis.best) return '—';
+  const ms = jdToMs(e.vis.best.jd);
+  return new Date(ms).toLocaleTimeString('he-IL', {hour: '2-digit', minute: '2-digit', timeZone: loc.zone || 'UTC'});
+}
+
+// Summary of the previous month (computed) for the "observation reports" section
+function prevSummaryHTML(P) {
+  const last = P.mornings.find(m => m.role === 'last');
+  const fe = P.evenings[P.firstPossible] || null;
+  const parts = [];
+  if (last) parts.push(`<p class="para">${dayRef(last)} — תצפית סוף החודש: הירח זרח בשעה ${last.moonrise}, ${r0(last.lagMin)} דקות לפני השמש, חלקו המואר בזמן זריחת השמש ${f2(last.atSunrise.illum)}%.</p>`);
+  const obs = P.evenings[P.obsIdx];
+  if (fe && fe !== obs)
+    parts.push(`<p class="para">${dayRef(fe)} — הירח בערב הראשון: החלק המואר ${f2(fe.atSunset.illum)}%, שרות הירח ${r0(fe.lagMin)} דקות. ${gradeTag(fe.assess.cls, fe.assess.text)}</p>`);
+  if (obs && obs.lagMin > 0)
+    parts.push(`<p class="para">${dayRef(obs)} — הערב הצפוי לראייה: החלק המואר ${f2(obs.atSunset.illum)}%, שרות הירח ${r0(obs.lagMin)} דקות. ${gradeTag(obs.assess.cls, obs.assess.text)}</p>`);
+  return parts.join('');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TIMELINE
+// ═══════════════════════════════════════════════════════════════
+function timelineHTML(R) {
+  const days = new Map();
+  const key = d => d.date;
+  for (const m of R.mornings) if (m.lagMin > 0 || m.date === R.conjDay.date) days.set(key(m), {info: m, morning: m});
+  if (!days.has(R.conjDay.date)) days.set(R.conjDay.date, {info: R.conjDay});
+  for (const e of R.evenings) { const d = days.get(key(e)) || {info: e}; d.evening = e; days.set(key(e), d); }
+  const rcDates = new Set(R.rcDays.map(d => d.date));
+  const list = [...days.values()].sort((a, b) => (a.info.y - b.info.y) || (a.info.m - b.info.m) || (a.info.d - b.info.d));
+  // keep the last 3 mornings before the conjunction
+  const firstKeep = Math.max(0, list.findIndex(x => x.info.date === R.conjDay.date) - 3);
+  return `<div class="timeline">${list.slice(firstKeep).map(x => {
+    const i = x.info, isConj = i.date === R.conjDay.date, isRC = rcDates.has(i.date);
+    let ev = '', icon = '';
+    if (x.morning && x.morning.lagMin > 0 && !isConj) {
+      ev = `<div class="ev ${x.morning.grade.cls}">בוקר · ${r0(x.morning.lagMin)} דק׳</div>`;
+      icon = moonIcon(34, x.morning.atSunrise.illum, -90);
+    }
+    if (x.evening && x.evening.atSunset) {
+      ev += `<div class="ev ${x.evening.lagMin > 0 ? x.evening.assess.cls : 'vis-no'}">ערב · ${x.evening.lagMin > 0 ? r0(x.evening.lagMin) + ' דק׳' : 'שוקע לפני'}</div>`;
+      if (!icon) icon = moonIcon(34, x.evening.atSunset.illum, 90);
+    }
+    if (isConj) { icon = moonIcon(34, 0.3, 90); ev = `<div class="ev" style="background:#f6ead0;color:#5a4211">מולד ${R.conj.time}</div>` + (x.evening && x.evening.lagMin > 0 ? '' : ''); }
+    return `<div class="tday${isConj ? ' conj' : ''}${isRC ? ' rc' : ''}">${isRC ? '<span class="rcmark">ראש חודש</span>' : ''}
+      <div class="dn">${i.dayName}</div><div class="hd">${i.hebDay} ${i.hebMonth}</div><div class="hd">${i.date}</div>
+      <div style="margin:4px 0">${icon}</div>${ev}</div>`;
+  }).join('')}</div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════════════════════════════
+let state = null;
+
+function render() {
+  const loc = LOCS[$('locSel').value];
+  const south = $('southSel').value ? LOCS[$('southSel').value] : null;
+  const {y, mi} = state;
+  const R = ReportEngine.buildMonth(y, mi, loc, south && south !== loc ? south : null);
+  const pm = ReportEngine.prevMonth(y, mi);
+  const P = ReportEngine.buildMonth(pm.y, pm.mi, loc, null);
+  const mName = R.monthName, prevName = R.prevName;
+  const rcText = R.rcDays.length === 2
+    ? `ימים ${R.rcDays[0].dayName} ו${R.rcDays[1].dayName}, ${R.rcDays[0].hebDay} ${bMonth(R.rcDays[0].hebMonth)} ו${R.rcDays[1].hebDay} ${bMonth(R.rcDays[1].hebMonth)} (<span dir="ltr">${R.rcDays[0].date} – ${R.rcDays[1].date}</span>)`
+    : `יום ${R.rcDays[0].dayName}, ${R.rcDays[0].hebDay} ${bMonth(R.rcDays[0].hebMonth)} (${R.rcDays[0].date})`;
+
+  const last = R.mornings.find(m => m.role === 'last');
+  const obs = R.evenings[R.obsIdx];
+  const lastMorning = R.diagMornings[R.diagMornings.length - 1];
+
+  // Diagram data
+  const eastItems = R.diagMornings.map(m => ({
+    az: m.atSunrise.moonAz, alt: m.atSunrise.moonAlt, illum: m.atSunrise.illum, limb: m.atSunrise.limb,
+    horizonAz: m.moonriseAz, horizonLabel: `זריחה ${m.moonrise}`,
+    title: `יום ${m.dayName}, ${m.hebDay} ${bMonth(m.hebMonth)} (${m.date})`,
+    lines: [`שרות ${r0(m.lagMin)} דק׳ · מואר ${f2(m.atSunrise.illum)}%`].concat(m.role === 'last' ? ['תצפית סוף החודש'] : m.role === 'prep' ? ['הכנה לתצפית סוף החודש'] : []),
+    color: m.role === 'last' ? '#ffd54a' : '#e8d5b7',
+  }));
+  const eastSvg = lastMorning ? horizonDiagram('east', {az: lastMorning.atSunrise.sunAz}, eastItems, `זריחת השמש ${lastMorning.sunrise}`) : '';
+
+  const wLoc = R.southEve ? R.south : loc;
+  const westEves = R.evenings.filter(e => e.lagMin > 0).slice(0, 3).map(e => (R.southEve && R.southEve.date === e.date) ? R.southEve : e);
+  const refEve = westEves[0];
+  const westItems = westEves.map((e, i) => ({
+    az: e.atSunset.moonAz, alt: e.atSunset.moonAlt, illum: e.atSunset.illum, limb: e.atSunset.limb,
+    horizonAz: e.moonsetAz, horizonLabel: `שקיעה ${e.moonset}`,
+    title: `יום ${e.dayName}, ${e.hebDay} ${bMonth(e.hebMonth)} (${e.date})`,
+    lines: [`שרות ${r0(e.lagMin)} דק׳ · מואר ${f2(e.atSunset.illum)}%`, e.assess.text + (e === R.southEve ? ` · ${R.south.name}` : '')],
+    color: e.assess.cls === 'vis-yes' ? '#6fdc98' : e.assess.cls === 'vis-maybe' ? '#ffd54a' : '#ff8b98',
+  }));
+  const westSvg = refEve ? horizonDiagram('west', {az: refEve.atSunset.sunAz}, westItems, `שקיעת השמש ${refEve.sunset}${R.southEve && refEve === R.southEve ? ' (' + R.south.name + ')' : ''}`) : '';
+
+  // Comparison
+  const cur = R.cmpRow ? {...R.cmpRow, month: `${R.monthName} ${R.yearStr}`} : null;
+  const maxLag = Math.max(...HISTORY.map(h => h[1]), cur ? cur.lag : 0);
+  const rowsHTML = HISTORY.map(h => `<tr><td>${h[0]}</td><td>${h[1]}<span class="bar" style="width:${h[1]/maxLag*40}px"></span></td><td>${h[2].toFixed(2)}</td><td>${h[3]}</td>
+      <td>${h[4] < 0 ? `${-h[4]} דק׳ לפני שקיעה` : `${h[4]} דק׳`}</td></tr>`).join('')
+    + (cur ? `<tr class="current"><td>${esc(cur.month)}</td><td>${cur.lag}<span class="bar" style="width:${cur.lag/maxLag*40}px"></span></td><td>${cur.illum.toFixed(2)}</td><td>${cur.dist}</td><td>?</td></tr>` : '');
+
+  const noteKey = `report-notes-${pm.y}-${pm.mi}`;
+  const notes = store.get(noteKey, '');
+  const sig = store.get('report-signature', DEFAULT_SIG);
+
+  const heroMoon = obs && obs.atSunset ? moonIcon(64, Math.max(3, obs.atSunset.illum), 90, '#28305e') : '';
+  const timeNote = R.conj.off === 3 ? 'שעון קיץ' : 'שעון חורף';
+
+  $('paper').innerHTML = `
+  <div class="hero">
+    <svg class="stars" width="100%" height="100%">${Array.from({length: 40}, (_, i) => `<circle cx="${(i*97)%100}%" cy="${(i*53)%100}%" r="${(i%3)*.4+.4}" fill="#fff"/>`).join('')}</svg>
+    <div class="bsd">בס״ד</div>
+    <div class="hero-moon">${heroMoon}</div>
+    <div class="blessing">בשם ה׳ נעשה ונצליח</div>
+    <h2>״חיזוק אמונה״</h2>
+    <div class="sub">ליראי ה׳ ולחושבי שמו</div>
+    <div class="month-title">ראש חודש ${esc(mName)} ${R.yearStr}</div>
+  </div>
+  <div class="rc-banner">ראש חודש ${esc(mName)} יחול ב<b>${rcText}</b></div>
+
+  <div class="tiles">
+    <div class="tile"><div class="k">המולד האסטרונומי</div><div class="v">${R.conj.time}</div>
+      <div class="s">יום ${R.conj.dayName}, ${R.conj.hebDay} ${bMonth(R.conj.hebMonth)} (${R.conj.date})</div></div>
+    <div class="tile"><div class="k">תצפית סוף החודש (בוקר)</div><div class="v">${last ? `${last.dayName}, ${last.hebDay}` : '—'}</div>
+      <div class="s">${last ? `שרות ${r0(last.lagMin)} דק׳ · מואר ${f2(last.atSunrise.illum)}%` : ''}</div></div>
+    <div class="tile"><div class="k">הערב הצפוי לראייה</div><div class="v">${obs && obs.vis ? `${obs.dayName}, ${obs.hebDay}` : '—'}</div>
+      <div class="s">${obs && obs.lagMin > 0 ? `שרות ${r0(obs.lagMin)} דק׳ · מואר ${f2(obs.atSunset.illum)}%` : ''}</div>
+      ${R.firstPossible >= 0 && R.firstPossible < R.obsIdx && (R.southEve || ['C','D'].includes(R.evenings[R.firstPossible].assess.code)) ? `<div class="s">תצפית קשה כבר ביום ${R.evenings[R.firstPossible].dayName}${R.southEve ? ' (' + esc(R.south.name) + ')' : ''}</div>` : ''}</div>
+    <div class="tile"><div class="k">תחזית</div><div class="v" style="font-size:1.05rem">${obs && obs.assess ? `<span class="tag ${obs.assess.cls}" style="margin:0">${esc(obs.assess.text)}</span>` : '—'}</div>
+      <div class="s">לפי קריטריון Yallop · ${esc(loc.name)}</div></div>
+  </div>
+
+  <div class="section">
+    <h3>ציר הימים סביב המולד</h3>
+    ${timelineHTML(R)}
+  </div>
+
+  <div class="section">
+    <h3>דיווחי תצפיות הסמוכות לחודש ${esc(prevName)} ${R.prevYearStr}</h3>
+    ${prevSummaryHTML(P)}
+    <div class="notes" id="notes" contenteditable="true" data-placeholder="כאן אפשר להוסיף דיווחי תצפיות (מי ראה, היכן ומתי)…">${notes}</div>
+    <div class="hint no-print">✎ הטקסט נשמר אוטומטית בדפדפן הזה ויופיע בהדפסה.</div>
+  </div>
+
+  <div class="section">
+    <h3>הסבר נתונים אסטרונומיים הסמוכים לר״ח ${esc(mName)}</h3>
+    <h4>תצפית סוף החודש — הירח הישן במזרח לפני הזריחה</h4>
+    ${morningsHTML(R)}
+    ${eastSvg ? `<div class="diagram">${eastSvg}<div class="cap">מיקום הירח בזמן זריחת השמש בבקרים שלפני המולד (${esc(loc.name)}, ${timeNote}). הקווים המקווקווים: מסלול הירח מנקודת זריחתו. עובי החרמש מוגדל לצורך המחשה.</div></div>` : ''}
+    <h4>יום המולד</h4>
+    ${conjDayHTML(R)}
+  </div>
+
+  <div class="section page-break">
+    <h3>תחזית ראיית הירח החדש</h3>
+    ${eveningsHTML(R)}
+    ${whereHTML(R)}
+    ${westSvg ? `<div class="diagram">${westSvg}<div class="cap">תרשים תצפית תחילת החודש: מיקום הירח בזמן שקיעת השמש בערבים שאחרי המולד (${esc(wLoc.name)}, ${timeNote}). צבע המסגרת: ירוק — נראה, צהוב — ספק, אדום — לא נראה.</div></div>` : ''}
+  </div>
+
+  <div class="section">
+    <h3>השוואת נתונים הסמוכים לראש החודש</h3>
+    <div class="cmp-wrap">
+      <table class="cmp">
+        <thead><tr><th>החודש</th><th>השרות<small>דקות</small></th><th>החלק המואר<small>אחוזים</small></th><th>מרחק ארץ-ירח<small>אלפי ק״מ</small></th><th>זיהוי הירח<small>ביחס לשקיעה</small></th></tr></thead>
+        <tbody>${rowsHTML}</tbody>
+      </table>
+      <div>${scatter(HISTORY, cur)}
+        <div class="hint" style="margin-top:6px">כל נקודה היא ראייה מתועדת. ★ — החודש הנוכחי${cur ? ` (${esc(cur.place)})` : ''}. ככל שהנקודה גבוהה וימנית יותר — קל יותר לראות.</div></div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div class="bless">חודש מבורך</div>
+    <div class="sig" id="sig" contenteditable="true">${esc(sig)}</div>
+  </div>
+  <div class="meta">הדוח חושב אוטומטית לפי אלגוריתמים של Meeus (Astronomical Algorithms) · מיקום: ${esc(loc.name)} (${loc.lat}°, ${loc.lon}°) · הערכת ראייה לפי Yallop.</div>`;
+
+  $('notes').addEventListener('input', e => store.set(noteKey, e.target.innerHTML));
+  $('sig').addEventListener('input', e => store.set('report-signature', e.target.textContent));
+  document.title = `דוח חודשי — ר״ח ${mName} ${R.yearStr}`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CONTROLS
+// ═══════════════════════════════════════════════════════════════
+function fillMonthSel() {
+  const names = ReportEngine.monthNames(state.y);
+  $('monthSel').innerHTML = names.map((n, i) => `<option value="${i}">${n}</option>`).join('');
+  $('monthSel').value = state.mi;
+  let yo = '';
+  for (let y = state.y - 10; y <= state.y + 10; y++) yo += `<option value="${y}">${hebYearDigits(y)}</option>`;
+  $('yearSel').innerHTML = yo;
+  $('yearSel').value = state.y;
+}
+function go(y, mi, push = true) {
+  state = {y, mi};
+  fillMonthSel();
+  $('paper').innerHTML = '<div class="loading">מחשב את הדוח…</div>';
+  setTimeout(() => {
+    try { render(); }
+    catch (e) { $('paper').innerHTML = `<div class="loading">שגיאה בחישוב: ${esc(e.message)}</div>`; console.error(e); }
+  }, 20);
+  if (push) {
+    const u = new URL(location.href);
+    u.searchParams.set('y', y); u.searchParams.set('m', mi);
+    u.searchParams.set('loc', $('locSel').value);
+    history.replaceState(null, '', u);
+  }
+}
+
+$('prevBtn').onclick = () => { const p = ReportEngine.prevMonth(state.y, state.mi); go(p.y, p.mi); };
+$('nextBtn').onclick = () => { const n = ReportEngine.nextMonth(state.y, state.mi); go(n.y, n.mi); };
+$('monthSel').onchange = () => go(state.y, +$('monthSel').value);
+$('yearSel').onchange = () => {
+  const y = +$('yearSel').value, n = ReportEngine.monthNames(y).length;
+  go(y, Math.min(state.mi, n - 1));
+};
+$('locSel').onchange = () => { store.set('report-loc', $('locSel').value); go(state.y, state.mi); };
+$('southSel').onchange = () => { store.set('report-south', $('southSel').value); go(state.y, state.mi); };
+$('todayBtn').onclick = () => { const t = ReportEngine.currentTarget(); go(t.y, t.mi); };
+
+(function init() {
+  const q = new URLSearchParams(location.search);
+  const locQ = q.get('loc') || store.get('report-loc', 'IL-JER');
+  if (LOCS[locQ]) $('locSel').value = locQ;
+  const sQ = store.get('report-south', 'S-HZK');
+  if (sQ === '' || LOCS[sQ]) $('southSel').value = sQ;
+  const t = ReportEngine.currentTarget();
+  const y = parseInt(q.get('y')) || t.y;
+  let mi = q.has('m') ? parseInt(q.get('m')) : t.mi;
+  if (!(mi >= 0 && mi < ReportEngine.monthNames(y).length)) mi = 0;
+  go(y, mi, false);
+})();
+</script>
+</body>
+</html>
