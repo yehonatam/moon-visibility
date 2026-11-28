@@ -208,14 +208,16 @@
 // ═══════════════════════════════════════════════════════════════
 // SETTINGS
 // ═══════════════════════════════════════════════════════════════
+// alt = observer height above the horizon (m), used for both sunrise and sunset;
+// Ashdod and Har Chizkiyahu follow the place table of "חזון שמיים" (PLACE.TAB).
 const LOCS = {
   'IL-JER': {name:'ירושלים',   lat:31.78, lon:35.22, tz:2, zone:'Asia/Jerusalem', alt:800},
-  'IL-ASH': {name:'אשדוד',     lat:31.80, lon:34.65, tz:2, zone:'Asia/Jerusalem', alt:0},
+  'IL-ASH': {name:'אשדוד',     lat:31.80, lon:34.60, tz:2, zone:'Asia/Jerusalem', alt:50},
   'IL-TLV': {name:'תל אביב',   lat:32.07, lon:34.78, tz:2, zone:'Asia/Jerusalem', alt:0},
   'IL-HAI': {name:'חיפה',      lat:32.82, lon:34.99, tz:2, zone:'Asia/Jerusalem', alt:0},
   'IL-BEE': {name:'באר שבע',   lat:31.25, lon:34.79, tz:2, zone:'Asia/Jerusalem', alt:280},
   'IL-ELT': {name:'אילת',      lat:29.56, lon:34.95, tz:2, zone:'Asia/Jerusalem', alt:0},
-  'S-HZK':  {name:'הר חזקיהו', lat:29.60, lon:34.93, tz:2, zone:'Asia/Jerusalem', alt:300},
+  'S-HZK':  {name:'הר חזקיהו', lat:29.50, lon:35.00, tz:2, zone:'Asia/Jerusalem', alt:3833},
 };
 
 // Historical sightings (from the monthly reports): lag (min), illuminated %, distance (k km),
@@ -629,7 +631,7 @@ function render() {
     <h3>הסבר נתונים אסטרונומיים הסמוכים לר״ח ${esc(mName)}</h3>
     <h4>תצפית סוף החודש — הירח הישן במזרח לפני הזריחה</h4>
     ${morningsHTML(R)}
-    ${eastSvg ? `<div class="diagram">${eastSvg}<div class="cap">מיקום הירח בזמן זריחת השמש בבקרים שלפני המולד (${esc(loc.name)}, ${timeNote}, גובה הצופה ${ReportEngine.MORNING_ALT_M} מ׳). מסגרת אדומה — ירח שזורח לפני השמש אך אינו נראה. הקווים המקווקווים: מסלול הירח מנקודת זריחתו. עובי החרמש מוגדל לצורך המחשה.</div></div>` : ''}
+    ${eastSvg ? `<div class="diagram">${eastSvg}<div class="cap">מיקום הירח בזמן זריחת השמש בבקרים שלפני המולד (${esc(loc.name)}, ${timeNote}, גובה הצופה ${loc.alt} מ׳). מסגרת אדומה — ירח שזורח לפני השמש אך אינו נראה. הקווים המקווקווים: מסלול הירח מנקודת זריחתו. עובי החרמש מוגדל לצורך המחשה.</div></div>` : ''}
     <h4>יום המולד</h4>
     ${conjDayHTML(R)}
   </div>

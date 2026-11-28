@@ -9,9 +9,6 @@
   if (typeof module !== 'undefined' && module.exports && typeof sunPosition === 'undefined')
     Object.assign(globalThis, require('./astro.js'));
 
-  // Observer height above the eastern horizon (m) used for all morning (sunrise/moonrise) data.
-  const MORNING_ALT_M = 50;
-
   const DAYS = ['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
 
   // ── Hebrew calendar helpers ──
@@ -175,7 +172,6 @@
   // Rosh Chodesh is announced.
   // ═════════════════════════════════════════════════════════════
   function buildMonth(hy, mi, loc, south) {
-    const mLoc = { ...loc, alt: MORNING_ALT_M };
     const names = monthNames(hy);
     const pm = prevMonth(hy, mi);
     const prevName = monthNames(pm.y)[pm.mi];
@@ -197,7 +193,7 @@
     // Mornings: from 4 days before the conjunction's date to that date
     const mornings = [];
     for (let k = -4; k <= 0; k++) {
-      const m = morning(mLoc, addDays(conjCivil, k));
+      const m = morning(loc, addDays(conjCivil, k));
       m.grade = morningGrade(m);
       mornings.push(m);
     }
@@ -213,18 +209,17 @@
     const diagMornings = mornings.slice(Math.max(0, lastIdx - 2)).filter(m => m.lagMin > 0).slice(-3);
 
     // Conjunction day story (the civil day of the conjunction)
-    const cday = dayEvents(loc, conjCivil);          // sunset / moonset (evening height)
-    const cdayM = dayEvents(mLoc, conjCivil);        // sunrise / moonrise (morning height)
+    const cday = dayEvents(loc, conjCivil);
     const conjDay = { ...civilInfo(conjCivil.y, conjCivil.m, conjCivil.d),
       conjTime: hm(C), eclLat: moonPosition(tt(conjJD)).lat, illumAtConj: conjSnap.illum,
-      sunrise: cdayM.sunrise ? hm(local(cdayM.sunrise, loc)) : null,
-      moonrise: cdayM.moonrise ? hm(local(cdayM.moonrise, loc)) : null,
+      sunrise: cday.sunrise ? hm(local(cday.sunrise, loc)) : null,
+      moonrise: cday.moonrise ? hm(local(cday.moonrise, loc)) : null,
       moonset: cday.moonset ? hm(local(cday.moonset, loc)) : null,
       sunset: cday.sunset ? hm(local(cday.sunset, loc)) : null,
-      illumAtSunrise: cdayM.sunrise ? snap(cdayM.sunrise, mLoc).illum : null,
+      illumAtSunrise: cday.sunrise ? snap(cday.sunrise, loc).illum : null,
       illumAtMoonset: cday.moonset ? snap(cday.moonset, loc).illum : null,
       illumAtSunset: cday.sunset ? snap(cday.sunset, loc).illum : null,
-      moonriseRelMin: (cdayM.moonrise && cdayM.sunrise) ? (cdayM.moonrise - cdayM.sunrise)*1440 : null,
+      moonriseRelMin: (cday.moonrise && cday.sunrise) ? (cday.moonrise - cday.sunrise)*1440 : null,
       moonsetRelMin: (cday.moonset && cday.sunset) ? (cday.moonset - cday.sunset)*1440 : null,
       conjBeforeSunset: cday.sunset ? conjJD < cday.sunset : true,
       distKm: conjSnap.distKm,
@@ -306,7 +301,7 @@
     return { y, mi };
   }
 
-  const api = { MORNING_ALT_M, buildMonth, currentTarget, prevMonth, nextMonth, monthNames, heYear, civilInfo, DAYS };
+  const api = { buildMonth, currentTarget, prevMonth, nextMonth, monthNames, heYear, civilInfo, DAYS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ReportEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);
