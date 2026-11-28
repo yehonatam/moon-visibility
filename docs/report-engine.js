@@ -204,8 +204,9 @@
     mornings.forEach((m, i) => {
       m.role = i === lastIdx ? 'last' : (i === lastIdx - 1 ? 'prep' : (i > lastIdx ? 'none' : ''));
     });
-    // Three mornings for the diagram: the last observable one and the two before it
-    const diagMornings = mornings.slice(Math.max(0, lastIdx - 2), lastIdx + 1).filter(m => m.lagMin > 0);
+    // Mornings for the diagram: the last observable one and the two before it
+    // ...plus the mornings after it on which the moon still rises before the sun but cannot be seen
+    const diagMornings = mornings.slice(Math.max(0, lastIdx - 2)).filter(m => m.lagMin > 0).slice(-3);
 
     // Conjunction day story (the civil day of the conjunction)
     const cday = dayEvents(loc, conjCivil);

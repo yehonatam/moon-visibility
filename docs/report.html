@@ -558,8 +558,8 @@ function render() {
     az: m.atSunrise.moonAz, alt: m.atSunrise.moonAlt, illum: m.atSunrise.illum, limb: m.atSunrise.limb,
     horizonAz: m.moonriseAz, horizonLabel: `זריחה ${m.moonrise}`,
     title: `יום ${m.dayName}, ${m.hebDay} ${bMonth(m.hebMonth)} (${m.date})`,
-    lines: [`שרות ${r0(m.lagMin)} דק׳ · מואר ${f2(m.atSunrise.illum)}%`].concat(m.role === 'last' ? ['תצפית סוף החודש'] : m.role === 'prep' ? ['הכנה לתצפית סוף החודש'] : []),
-    color: m.role === 'last' ? '#ffd54a' : '#e8d5b7',
+    lines: [`שרות ${r0(m.lagMin)} דק׳ · מואר ${f2(m.atSunrise.illum)}%`].concat(m.role === 'last' ? ['תצפית סוף החודש'] : m.role === 'prep' ? ['הכנה לתצפית סוף החודש'] : m.role === 'none' ? [m.grade.text] : []),
+    color: m.role === 'last' ? '#ffd54a' : m.role === 'none' ? '#ff8b98' : '#e8d5b7',
   }));
   const eastSvg = lastMorning ? horizonDiagram('east', {az: lastMorning.atSunrise.sunAz}, eastItems, `זריחת השמש ${lastMorning.sunrise}`) : '';
 
@@ -629,7 +629,7 @@ function render() {
     <h3>הסבר נתונים אסטרונומיים הסמוכים לר״ח ${esc(mName)}</h3>
     <h4>תצפית סוף החודש — הירח הישן במזרח לפני הזריחה</h4>
     ${morningsHTML(R)}
-    ${eastSvg ? `<div class="diagram">${eastSvg}<div class="cap">מיקום הירח בזמן זריחת השמש בבקרים שלפני המולד (${esc(loc.name)}, ${timeNote}). הקווים המקווקווים: מסלול הירח מנקודת זריחתו. עובי החרמש מוגדל לצורך המחשה.</div></div>` : ''}
+    ${eastSvg ? `<div class="diagram">${eastSvg}<div class="cap">מיקום הירח בזמן זריחת השמש בבקרים שלפני המולד (${esc(loc.name)}, ${timeNote}). מסגרת אדומה — ירח שזורח לפני השמש אך אינו נראה. הקווים המקווקווים: מסלול הירח מנקודת זריחתו. עובי החרמש מוגדל לצורך המחשה.</div></div>` : ''}
     <h4>יום המולד</h4>
     ${conjDayHTML(R)}
   </div>
