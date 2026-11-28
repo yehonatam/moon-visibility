@@ -170,7 +170,7 @@
     .notes:empty { display: none; }
     .diagram { margin: 4px 0 5px; border-radius: 8px; }
     .diagram svg { max-height: 62mm; width: auto; max-width: 100%; margin: 0 auto; }
-    .diagram.east svg { max-height: 100mm; }
+    .diagram.east svg { max-height: 80mm; }
     .diagram .cap { font-size: 7.5pt; padding: 2px 8px; line-height: 1.3; }
     .cmp-wrap { grid-template-columns: 1.45fr 1fr; gap: 8px; }
     table.cmp { font-size: 8pt; }
@@ -181,6 +181,14 @@
     .footer .bless { font-size: 13pt; }
     .footer .sig { margin-top: 0; padding: 0; font-size: 9pt; }
     .meta { font-size: 6.5pt; padding: 0; }
+    .timeline-section h3 { display: none; }
+    .timeline { overflow: visible; flex-wrap: nowrap; gap: 4px; padding: 8px 0 2px; }
+    .tday { flex: 1 1 0; min-width: 0; padding: 2px 2px 3px; border-radius: 7px; font-size: 7pt; line-height: 1.25; }
+    .tday .dn { font-size: 8pt; }
+    .tday svg { width: 18px; height: 18px; }
+    .tday > div[style] { margin: 1px 0 !important; }
+    .tday .ev { margin-top: 1px; padding: 0 2px; }
+    .tday .rcmark { font-size: 6pt; top: -7px; padding: 0 5px; }
     .page-break { break-before: page; }
     .diagram, .tile, table.cmp, .callout, .tiles { break-inside: avoid; }
   }
@@ -477,6 +485,7 @@ function conjDayHTML(R) {
 
 function eveningsHTML(R) {
   const ord = ['הערב הראשון לאחר המולד', 'הערב השני', 'הערב השלישי', 'הערב הרביעי'];
+  const sighted = R.rcInfo.status === 'sighted';
   const upto = Math.min(R.evenings.length - 1, Math.max(R.obsIdx + 1, R.firstPossible + 1, 1));
   return R.evenings.slice(0, upto + 1).map((e, i) => {
     if (!e.vis) return '';
@@ -487,6 +496,8 @@ function eveningsHTML(R) {
     else
       t += `בעת שקיעת השמש בשעה ${e.sunset} חלקו המואר ${f2(e.atSunset.illum)}%, אך הירח שוקע ${r0(-e.lagMin)} דקות לפני השמש. `;
     t += gradeTag(e.lagMin > 0 ? e.assess.cls : 'vis-no', verdictText(e));
+    if (sighted && i === R.obsIdx)
+      t += ` <span class="tag last">🌙 בשקיעה זו מתחיל ראש חודש ${esc(R.monthName)}</span>`;
     let extra = '';
     if (R.southEve && R.southEve.date === e.date) {
       const s = R.southEve;
@@ -530,7 +541,7 @@ function prevSummaryHTML(P) {
   if (fe && fe !== obs)
     parts.push(`<p class="para">${dayRef(fe)} — הירח בערב הראשון: החלק המואר ${f2(fe.atSunset.illum)}%, שרות הירח ${r0(fe.lagMin)} דקות. ${gradeTag(fe.assess.cls, fe.assess.text)}</p>`);
   if (obs && obs.lagMin > 0)
-    parts.push(`<p class="para">${dayRef(obs)} — הערב הצפוי לראייה: החלק המואר ${f2(obs.atSunset.illum)}%, שרות הירח ${r0(obs.lagMin)} דקות. ${gradeTag(obs.assess.cls, obs.assess.text)}</p>`);
+    parts.push(`<p class="para">${dayRef(obs)} — ערב הראייה, שבו התחיל ראש חודש ${esc(P.monthName)}: החלק המואר ${f2(obs.atSunset.illum)}%, שרות הירח ${r0(obs.lagMin)} דקות. ${gradeTag(obs.assess.cls, obs.assess.text)}</p>`);
   return parts.join('');
 }
 
@@ -555,7 +566,8 @@ function timelineHTML(R) {
       icon = moonIcon(34, x.morning.atSunrise.illum, -90);
     }
     if (x.evening && x.evening.atSunset) {
-      ev += `<div class="ev ${x.evening.lagMin > 0 ? x.evening.assess.cls : 'vis-no'}">ערב · ${x.evening.lagMin > 0 ? r0(x.evening.lagMin) + ' דק׳' : 'שוקע לפני'}</div>`;
+      const isSight = R.rcInfo.status === 'sighted' && i.date === R.rcInfo.eve.date;
+      ev += `<div class="ev ${x.evening.lagMin > 0 ? x.evening.assess.cls : 'vis-no'}">ערב · ${x.evening.lagMin > 0 ? r0(x.evening.lagMin) + ' דק׳' : 'שוקע לפני'}${isSight ? ' · 🌙 ראייה' : ''}</div>`;
       if (!icon) icon = moonIcon(34, x.evening.atSunset.illum, 90);
     }
     if (isConj) { icon = moonIcon(34, 0.3, 90); ev = `<div class="ev" style="background:#f6ead0;color:#5a4211">מולד ${R.conj.time}</div>` + (x.evening && x.evening.lagMin > 0 ? '' : ''); }
@@ -578,9 +590,10 @@ function render() {
   const pm = ReportEngine.prevMonth(y, mi);
   const P = ReportEngine.buildMonth(pm.y, pm.mi, loc, null);
   const mName = R.monthName, prevName = R.prevName;
-  const rcText = R.rcDays.length === 2
-    ? `ימים ${R.rcDays[0].dayName} ו${R.rcDays[1].dayName}, ${R.rcDays[0].hebDay} ${bMonth(R.rcDays[0].hebMonth)} ו${R.rcDays[1].hebDay} ${bMonth(R.rcDays[1].hebMonth)} (<span dir="ltr">${R.rcDays[0].date} – ${R.rcDays[1].date}</span>)`
-    : `יום ${R.rcDays[0].dayName}, ${R.rcDays[0].hebDay} ${bMonth(R.rcDays[0].hebMonth)} (${R.rcDays[0].date})`;
+  const rcD = R.rcDays[0], rcE = R.rcInfo.eve;
+  const rcBanner = R.rcInfo.status === 'sighted'
+    ? `ראש חודש ${esc(mName)} יחול ב<b>יום ${rcD.dayName} (${rcD.date})</b> — מתחיל בשקיעת יום ${rcE.dayName} (${rcE.date}), עם ראיית הירח החדש`
+    : `הירח החדש אינו צפוי להיראות עד תום יום ל׳ ${bMonth(prevName)}, ולכן ראש חודש ${esc(mName)} יחול ב<b>יום ${rcD.dayName} (${rcD.date})</b> — השלמת 30 יום`;
 
   const last = R.mornings.find(m => m.role === 'last');
   const obs = R.evenings[R.obsIdx];
@@ -632,21 +645,21 @@ function render() {
     <div class="sub">ליראי ה׳ ולחושבי שמו</div>
     <div class="month-title">ראש חודש ${esc(mName)} ${R.yearStr}</div>
   </div>
-  <div class="rc-banner">ראש חודש ${esc(mName)} יחול ב<b>${rcText}</b></div>
+  <div class="rc-banner">${rcBanner}</div>
 
   <div class="tiles">
     <div class="tile"><div class="k">המולד האסטרונומי</div><div class="v">${R.conj.time}</div>
       <div class="s">יום ${R.conj.dayName}, ${R.conj.hebDay} ${bMonth(R.conj.hebMonth)} (${R.conj.date})</div></div>
     <div class="tile"><div class="k">תצפית סוף החודש (בוקר)</div><div class="v">${last ? `${last.dayName}, ${last.hebDay}` : '—'}</div>
       <div class="s">${last ? `שרות ${r0(last.lagMin)} דק׳ · מואר ${f2(last.atSunrise.illum)}%` : ''}</div></div>
-    <div class="tile"><div class="k">הערב הצפוי לראייה</div><div class="v">${obs && obs.vis ? `${obs.dayName}, ${obs.hebDay}` : '—'}</div>
+    <div class="tile"><div class="k">${R.rcInfo.status === 'sighted' ? 'ערב הראייה — תחילת ראש חודש' : 'הערב הצפוי לראייה'}</div><div class="v">${obs && obs.vis ? `${obs.dayName}, ${obs.hebDay}` : '—'}</div>
       <div class="s">${obs && obs.lagMin > 0 ? `שרות ${r0(obs.lagMin)} דק׳ · מואר ${f2(obs.atSunset.illum)}%` : ''}</div>
       ${R.firstPossible >= 0 && R.firstPossible < R.obsIdx && (R.southEve || ['C','D'].includes(R.evenings[R.firstPossible].assess.code)) ? `<div class="s">תצפית קשה כבר ביום ${R.evenings[R.firstPossible].dayName}${R.southEve ? ' (' + esc(R.south.name) + ')' : ''}</div>` : ''}</div>
     <div class="tile"><div class="k">תחזית</div><div class="v" style="font-size:1.05rem">${obs && obs.assess ? `<span class="tag ${obs.assess.cls}" style="margin:0">${esc(obs.assess.text)}</span>` : '—'}</div>
       <div class="s">לפי קריטריון Yallop · ${esc(loc.name)}</div></div>
   </div>
 
-  <div class="section print-hide">
+  <div class="section timeline-section">
     <h3>ציר הימים סביב המולד</h3>
     ${timelineHTML(R)}
   </div>
@@ -690,7 +703,7 @@ function render() {
     <div class="bless">חודש מבורך</div>
     <div class="sig" id="sig" contenteditable="true">${esc(sig)}</div>
   </div>
-  <div class="meta">הדוח חושב אוטומטית לפי אלגוריתמים של Meeus (Astronomical Algorithms) · מיקום: ${esc(loc.name)} (${loc.lat}°, ${loc.lon}°) · הערכת ראייה לפי Yallop.</div>`;
+  <div class="meta">הדוח חושב אוטומטית לפי אלגוריתמים של Meeus (Astronomical Algorithms) · מיקום: ${esc(loc.name)} (${loc.lat}°, ${loc.lon}°) · הערכת ראייה לפי Yallop. · התאריכים העבריים לפי הלוח הקראי: ראש החודש מתחיל בשקיעה הראשונה שבה הירח החדש צפוי להיראות בעין (Yallop A/B) ב${esc(loc.name)}, והחודש בן 29 או 30 יום.</div>`;
 
   $('notes').addEventListener('input', e => store.set(noteKey, e.target.innerHTML));
   $('sig').addEventListener('input', e => store.set('report-signature', e.target.textContent));

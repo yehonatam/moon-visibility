@@ -75,15 +75,93 @@
   const p2 = n => String(n).padStart(2, '0');
   const hm = P => `${P.h}:${p2(P.mi)}`;
   const dmy = (y, m, d) => `${p2(d)}/${p2(m)}/${String(y).slice(-2)}`;
+  // Location whose sightings define the Karaite calendar while a report is being built
+  let CAL_LOC = null;
+  // Hebrew date of the daytime of a civil day — Karaite count (from the evening of the sighting)
   function civilInfo(y, m, d) {
-    const h = gregorianToHebrew(y, m, d);
     const dow = new Date(Date.UTC(y, m-1, d)).getUTCDay();
-    return { y, m, d, dow, dayName: DAYS[dow], date: dmy(y, m, d),
-             heb: h, hebDay: hebDayNumeral(h.day), hebMonth: h.monthName, hebYear: h.year };
+    const out = { y, m, d, dow, dayName: DAYS[dow], date: dmy(y, m, d) };
+    const h = CAL_LOC ? karaiteDate({ y, m, d }, CAL_LOC) : gregorianToHebrew(y, m, d);
+    return Object.assign(out, { heb: h, hebDay: hebDayNumeral(h.day), hebMonth: h.monthName, hebYear: h.year });
   }
   function addDays(c, n) {
     const g = jdToGregorian(dateToJD(c.y, c.m, c.d) + n);
     return { y: g.year, m: g.month, d: g.day };
+  }
+  const dayNum = c => Math.round(dateToJD(c.y, c.m, c.d));
+  const diffDays = (a, b) => dayNum(a) - dayNum(b);
+
+  // ═════════════════════════════════════════════════════════════
+  // KARAITE CALENDAR
+  // Rosh Chodesh is the day that begins at the first sunset on which the new
+  // crescent is expected to be seen with the naked eye (Yallop A or B) at the
+  // observation site. A month has 29 or 30 days: a sighting before the end of
+  // day 29 does not count, and if the moon is not seen by the end of day 30
+  // the month is completed and the next day is Rosh Chodesh.
+  // Month names follow the rabbinic month that starts nearest the conjunction.
+  // ═════════════════════════════════════════════════════════════
+  const nakedEye = c => c === 'A' || c === 'B';
+  function lunationOf(jd) { return conjunctionsAround(jd).kPrev; }
+  function monthOfLunation(k) {
+    const g = jdToGregorian(conjUT(k) + 2);
+    const h = gregorianToHebrew(g.year, g.month, g.day);
+    let y = h.year, mi = h.monthIndex;
+    if (h.day > 15) { const n = nextMonth(y, mi); y = n.y; mi = n.mi; }
+    return { y, mi, name: monthNames(y)[mi] };
+  }
+  const locKey = loc => `${loc.lat},${loc.lon},${loc.alt}`;
+  const sightCache = new Map();
+  // First evening (civil date of that sunset) after conjunction k with a naked-eye sighting
+  function sightingEvening(k, loc) {
+    const key = `${locKey(loc)}|${k}`;
+    if (sightCache.has(key)) return sightCache.get(key);
+    const conj = conjUT(k);
+    const C = local(conj, loc);
+    let c = { y: C.y, m: C.m, d: C.d };
+    const ss = computeSunset(c.y, c.m, c.d, loc.lat, loc.lon, loc.alt);
+    if (ss != null && ss < conj) c = addDays(c, 1);
+    let res = null;
+    for (let i = 0; i < 4 && !res; i++) {
+      const e = addDays(c, i);
+      const v = visibilityAtSunset(e.y, e.m, e.d, loc.lat, loc.lon, loc.alt);
+      if (v && v.lagMin > 0 && v.best && nakedEye(v.best.yallop.code)) res = e;
+    }
+    sightCache.set(key, res);
+    return res;
+  }
+  const rcCache = new Map();
+  // Rosh Chodesh of lunation k: {civil, status: 'sighted' | 'complete30', sightEve}
+  function roshChodesh(k, loc) {
+    const key = `${locKey(loc)}|${k}`;
+    if (rcCache.has(key)) return rcCache.get(key);
+    // Chain from a fixed base per 12-lunation block so that neighbouring months agree
+    const base = Math.floor(k/12)*12 - 12;
+    let prev = null;
+    for (let j = base; j <= k; j++) {
+      const jkey = `${locKey(loc)}|${j}`;
+      if (rcCache.has(jkey)) { prev = rcCache.get(jkey); continue; }
+      const se = sightingEvening(j, loc);
+      let civil = se ? addDays(se, 1) : null, status = 'sighted';
+      if (prev) {
+        const len = civil ? diffDays(civil, prev.civil) : 99;
+        if (len > 30) { civil = addDays(prev.civil, 30); status = 'complete30'; }
+        else if (len < 29) civil = addDays(prev.civil, 29);
+      } else if (!civil) {
+        const C = local(conjUT(j), loc); civil = addDays({ y: C.y, m: C.m, d: C.d }, 2); status = 'complete30';
+      }
+      const r = { civil, status, sightEve: status === 'sighted' ? addDays(civil, -1) : null, k: j };
+      if (j >= base + 2) rcCache.set(jkey, r);       // the first links are only warm-up
+      prev = r;
+    }
+    return prev;
+  }
+  // Karaite date (daytime) of a civil day
+  function karaiteDate(c, loc) {
+    let k = lunationOf(dateToJD(c.y, c.m, c.d, 12));
+    let rc = roshChodesh(k, loc);
+    if (diffDays(c, rc.civil) < 0) { k -= 1; rc = roshChodesh(k, loc); }
+    const mo = monthOfLunation(k);
+    return { year: mo.y, monthIndex: mo.mi, monthName: mo.name, day: diffDays(c, rc.civil) + 1 };
   }
 
   // Rise/set events of one civil day in a location
@@ -172,20 +250,21 @@
   // Rosh Chodesh is announced.
   // ═════════════════════════════════════════════════════════════
   function buildMonth(hy, mi, loc, south) {
+    CAL_LOC = loc;
     const names = monthNames(hy);
     const pm = prevMonth(hy, mi);
     const prevName = monthNames(pm.y)[pm.mi];
-    const prevLen = monthLengths(pm.y)[pm.mi];
-    const rd1 = monthStartRD(hy, mi);
-    const day1 = rdToCivil(rd1);
-    const rcDays = [];
-    if (prevLen === 30) rcDays.push(civilInfo(...Object.values(rdToCivil(rd1 - 1))));
-    rcDays.push(civilInfo(day1.y, day1.m, day1.d));
-
-    // Conjunction nearest to Rosh Chodesh
+    // The lunation of this month: conjunction nearest the (rabbinic) 1st of the month
+    const day1 = rdToCivil(monthStartRD(hy, mi));
     const ref = dateToJD(day1.y, day1.m, day1.d, 12);
     const ca = conjunctionsAround(ref);
-    const conjJD = (ref - ca.prev < ca.next - ref) ? ca.prev : ca.next;
+    const kM = (ref - ca.prev < ca.next - ref) ? ca.kPrev : ca.kNext;
+    const conjJD = conjUT(kM);
+    // Karaite Rosh Chodesh: the day that begins at the first evening of sighting
+    const rc = roshChodesh(kM, loc), rcPrev = roshChodesh(kM - 1, loc);
+    const prevLen = diffDays(rc.civil, rcPrev.civil);
+    const rcDays = [civilInfo(rc.civil.y, rc.civil.m, rc.civil.d)];
+    const rcInfo = { status: rc.status, eve: civilInfo(...Object.values(addDays(rc.civil, -1))) };
     const C = local(conjJD, loc);
     const conjCivil = { y: C.y, m: C.m, d: C.d };
     const conjSnap = snap(conjJD, loc);
@@ -235,7 +314,8 @@
 
     // Observation evening = first evening where the moon sets after the sun and is not hopeless,
     // otherwise the first with positive lag.
-    let obsIdx = evenings.findIndex(e => e.lagMin > 0 && e.assess && goodCode(e.assess.code));
+    let obsIdx = rc.sightEve ? evenings.findIndex(e => e.date === rcInfo.eve.date) : -1;
+    if (obsIdx < 0) obsIdx = evenings.findIndex(e => e.lagMin > 0 && e.assess && goodCode(e.assess.code));
     if (obsIdx < 0) obsIdx = evenings.findIndex(e => e.lagMin > 0);
     if (obsIdx < 0) obsIdx = 0;
     const firstPossible = evenings.findIndex(e => e.lagMin > 0);
@@ -282,7 +362,7 @@
 
     return {
       hy, mi, monthName: names[mi], yearStr: heYear(hy), prevName, prevYearStr: heYear(pm.y), prevLen,
-      rcDays, conjJD, conj: { ...civilInfo(C.y, C.m, C.d), time: hm(C), off: C.off },
+      rcDays, rcInfo, conjJD, conj: { ...civilInfo(C.y, C.m, C.d), time: hm(C), off: C.off },
       mornings, diagMornings, conjDay, evenings, obsIdx, firstPossible, diagEvenings,
       southEve, south, where, cmpRow, loc, dst,
     };
@@ -301,7 +381,7 @@
     return { y, mi };
   }
 
-  const api = { buildMonth, currentTarget, prevMonth, nextMonth, monthNames, heYear, civilInfo, DAYS };
+  const api = { roshChodesh, karaiteDate, buildMonth, currentTarget, prevMonth, nextMonth, monthNames, heYear, civilInfo, DAYS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ReportEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);
