@@ -28,23 +28,38 @@
   .site-nav a:hover { background:rgba(232,213,183,0.12); }
   .site-nav a.active { background:var(--gold2); color:#1a1a2e; font-weight:600; }
 
-  /* Controls */
+  /* Controls — same look as the yearly table (index.html) */
   .controls { max-width: 980px; margin: 20px auto 0; padding: 0 16px; }
-  .ctl-card { background: #fff; border-radius: 14px; padding: 16px 18px; box-shadow: 0 2px 12px rgba(0,0,0,0.07);
-              display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
-  .ctl { display: flex; flex-direction: column; gap: 4px; }
-  .ctl label { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
-  .ctl select { padding: 8px 10px; border: 1.5px solid #d1d9e0; border-radius: 8px; font: inherit; background: #f8fafc; }
+  .ctl-card { background: #fff; border-radius: 12px; padding: 20px 22px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+  .form-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group label { font-size: 0.85rem; color: #555; font-weight: 600; }
+  .form-group input, .form-group select { padding: 9px 12px; border: 1.5px solid #d1d9e0; border-radius: 8px;
+    font-size: 1rem; background: #f8fafc; min-width: 120px; font-family: inherit; }
+  .form-group input { direction: ltr; text-align: center; }
+  .form-group input:focus, .form-group select:focus { outline: none; border-color: #4472c4; background: white; }
+  .custom-loc { display: none; }
+  .custom-loc.active { display: flex; flex-wrap: wrap; gap: 12px; }
+  .year-toggle { display: flex; border: 1.5px solid #d1d9e0; border-radius: 8px; overflow: hidden; }
+  .ytog-btn { flex: 1; padding: 7px 14px; border: none; background: #f8fafc; font: inherit; font-size: 0.92rem;
+              cursor: pointer; font-weight: 600; color: #555; }
+  .ytog-btn:first-child { border-left: 1px solid #d1d9e0; }
+  .ytog-btn.active { background: #4472c4; color: #fff; }
   .month-nav { display: flex; align-items: center; gap: 6px; }
-  .month-nav select { min-width: 110px; }
+  .month-nav select { min-width: 120px; }
   .icon-btn { width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid #d1d9e0; background: #f8fafc;
-              cursor: pointer; font-size: 1.1rem; color: var(--navy2); }
+              cursor: pointer; font-size: 1.1rem; color: var(--navy2); flex: none; }
   .icon-btn:hover { background: #e9eef8; }
-  .btn { padding: 9px 18px; border: none; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; }
+  .btn { padding: 10px 22px; border: none; border-radius: 8px; font: inherit; font-size: 1rem; font-weight: 600; cursor: pointer; }
+  .btn-primary { background: #4472c4; color: #fff; }
   .btn-ghost { background: #eef2fb; color: var(--navy2); }
   .btn-print { background: var(--navy2); color: #fff; }
   .btn:hover { filter: brightness(1.08); }
-  .spacer { flex: 1; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-right: auto; }
+  .status { padding: 10px 12px; border-radius: 8px; margin-top: 12px; font-size: 0.92rem; }
+  .status.info { background: #dbeafe; color: #1e40af; }
+  .status.error { background: #fee2e2; color: #991b1b; }
+  @media screen and (max-width: 600px) { .form-row { flex-direction: column; align-items: stretch; } .btn-row { margin-right: 0; } }
 
   /* The report "paper" */
   .paper { max-width: 980px; margin: 18px auto 40px; background: var(--paper); border-radius: 18px;
@@ -206,37 +221,70 @@
 
 <div class="controls">
   <div class="ctl-card">
-    <div class="ctl">
-      <label>חודש</label>
-      <div class="month-nav">
-        <button class="icon-btn" id="prevBtn" title="החודש הקודם">›</button>
-        <select id="monthSel"></select>
-        <select id="yearSel"></select>
-        <button class="icon-btn" id="nextBtn" title="החודש הבא">‹</button>
+    <div class="form-row">
+      <div class="form-group">
+        <label>סוג שנה</label>
+        <div class="year-toggle">
+          <button class="ytog-btn active" id="toggleHeb">עברית</button>
+          <button class="ytog-btn" id="toggleGreg">לועזית</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label id="yearLabel">שנה עברית</label>
+        <input type="number" id="yearIn" value="5787" style="width:100px">
+      </div>
+      <div class="form-group">
+        <label>חודש</label>
+        <div class="month-nav">
+          <button class="icon-btn" id="prevBtn" title="החודש הקודם">›</button>
+          <select id="monthSel"></select>
+          <button class="icon-btn" id="nextBtn" title="החודש הבא">‹</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>מיקום</label>
+        <select id="locSel">
+          <option value="IL-JER">ירושלים</option>
+          <option value="IL-ASH">אשדוד</option>
+          <option value="IL-TLV">תל אביב</option>
+          <option value="IL-HAI">חיפה</option>
+          <option value="IL-BEE">באר שבע</option>
+          <option value="IL-ELT">אילת</option>
+          <option value="US-NYC">ניו יורק</option>
+          <option value="US-LAX">לוס אנג'לס</option>
+          <option value="US-CHI">שיקגו</option>
+          <option value="US-MIA">מיאמי</option>
+          <option value="UK-LON">לונדון</option>
+          <option value="CA-TOR">טורונטו</option>
+          <option value="AU-MEL">מלבורן</option>
+          <option value="ZA-JHB">יוהנסבורג</option>
+          <option value="FR-PAR">פריז</option>
+          <option value="AR-BUE">בואנוס איירס</option>
+          <option value="GPS">📍 מיקום נוכחי...</option>
+          <option value="CUSTOM">מותאם אישית...</option>
+        </select>
+      </div>
+      <div class="custom-loc" id="customLoc">
+        <div class="form-group"><label>קו רוחב (°N)</label><input type="number" id="customLat" value="31.78" step="0.01" style="width:90px"></div>
+        <div class="form-group"><label>קו אורך (°E)</label><input type="number" id="customLon" value="35.22" step="0.01" style="width:90px"></div>
+        <div class="form-group"><label title="היסט קבוע מ-UTC (ללא שעון קיץ)">UTC± (קבוע)</label><input type="number" id="customTz" value="2" step="1" min="-12" max="14" style="width:70px"></div>
+        <div class="form-group"><label title="גובה הצופה מעל האופק">גובה מעל האופק (מ')</label><input type="number" id="customAlt" value="0" step="1" style="width:80px"></div>
+      </div>
+      <div class="form-group" id="southGrp">
+        <label>אתר דרומי להמלצה</label>
+        <select id="southSel">
+          <option value="S-HZK">הר חזקיהו</option>
+          <option value="IL-ELT">אילת</option>
+          <option value="">ללא</option>
+        </select>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="calcBtn">⚙️ חשב</button>
+        <button class="btn btn-ghost" id="todayBtn">החודש הקרוב</button>
+        <button class="btn btn-print" onclick="window.print()">🖨️ הדפסה / PDF</button>
       </div>
     </div>
-    <div class="ctl">
-      <label>מיקום התצפית</label>
-      <select id="locSel">
-        <option value="IL-JER">ירושלים</option>
-        <option value="IL-ASH">אשדוד</option>
-        <option value="IL-TLV">תל אביב</option>
-        <option value="IL-HAI">חיפה</option>
-        <option value="IL-BEE">באר שבע</option>
-        <option value="IL-ELT">אילת</option>
-      </select>
-    </div>
-    <div class="ctl">
-      <label>אתר דרומי להמלצה</label>
-      <select id="southSel">
-        <option value="S-HZK">הר חזקיהו</option>
-        <option value="IL-ELT">אילת</option>
-        <option value="">ללא</option>
-      </select>
-    </div>
-    <div class="spacer"></div>
-    <button class="btn btn-ghost" id="todayBtn">החודש הקרוב</button>
-    <button class="btn btn-print" onclick="window.print()">🖨️ הדפסה / PDF</button>
+    <div id="status"></div>
   </div>
 </div>
 
@@ -258,7 +306,19 @@ const LOCS = {
   'IL-BEE': {name:'באר שבע',   lat:31.25, lon:34.79, tz:2, zone:'Asia/Jerusalem', alt:280},
   'IL-ELT': {name:'אילת',      lat:29.56, lon:34.95, tz:2, zone:'Asia/Jerusalem', alt:0},
   'S-HZK':  {name:'הר חזקיהו', lat:29.50, lon:35.00, tz:2, zone:'Asia/Jerusalem', alt:3833},
+  'US-NYC': {name:'ניו יורק',     lat:40.71, lon:-74.00, tz:-5, zone:'America/New_York',    alt:0},
+  'US-LAX': {name:'לוס אנג\'לס',  lat:34.05, lon:-118.25,tz:-8, zone:'America/Los_Angeles', alt:0},
+  'US-CHI': {name:'שיקגו',        lat:41.88, lon:-87.63, tz:-6, zone:'America/Chicago',     alt:0},
+  'US-MIA': {name:'מיאמי',        lat:25.76, lon:-80.19, tz:-5, zone:'America/New_York',    alt:0},
+  'UK-LON': {name:'לונדון',       lat:51.51, lon:-0.13,  tz:0,  zone:'Europe/London',       alt:0},
+  'CA-TOR': {name:'טורונטו',      lat:43.65, lon:-79.38, tz:-5, zone:'America/Toronto',     alt:0},
+  'AU-MEL': {name:'מלבורן',       lat:-37.81,lon:144.96, tz:10, zone:'Australia/Melbourne', alt:0},
+  'ZA-JHB': {name:'יוהנסבורג',    lat:-26.20,lon:28.04,  tz:2,  zone:'Africa/Johannesburg', alt:0},
+  'FR-PAR': {name:'פריז',         lat:48.85, lon:2.35,   tz:1,  zone:'Europe/Paris',        alt:0},
+  'AR-BUE': {name:'בואנוס איירס', lat:-34.61,lon:-58.38, tz:-3, zone:'America/Argentina/Buenos_Aires', alt:0},
 };
+const inIsrael = loc => loc.zone === 'Asia/Jerusalem';
+const GREG_MONTHS = ['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
 
 // Historical sightings (from the monthly reports): lag (min), illuminated %, distance (k km),
 // time the moon was identified relative to sunset (min; negative = before sunset).
@@ -579,8 +639,8 @@ function timelineHTML(R) {
 let state = null;
 
 function render() {
-  const loc = LOCS[$('locSel').value];
-  const south = $('southSel').value ? LOCS[$('southSel').value] : null;
+  const loc = getLocation();
+  const south = ($('southSel').value && inIsrael(loc)) ? LOCS[$('southSel').value] : null;
   const {y, mi} = state;
   const R = ReportEngine.buildMonth(y, mi, loc, south && south !== loc ? south : null);
   const pm = ReportEngine.prevMonth(y, mi);
@@ -628,7 +688,8 @@ function render() {
   const sig = store.get('report-signature', DEFAULT_SIG);
 
   const heroMoon = obs && obs.atSunset ? moonIcon(64, Math.max(3, obs.atSunset.illum), 90, '#28305e') : '';
-  const timeNote = R.conj.off === 3 ? 'שעון קיץ' : 'שעון חורף';
+  const timeNote = inIsrael(loc) ? (R.conj.off === 3 ? 'שעון קיץ' : 'שעון חורף')
+                   : `UTC${R.conj.off >= 0 ? '+' : '−'}${Math.abs(R.conj.off)}`;
 
   $('paper').innerHTML = `
   <div class="hero">
@@ -701,45 +762,121 @@ function render() {
 
   $('notes').addEventListener('input', e => store.set(noteKey, e.target.innerHTML));
   $('sig').addEventListener('input', e => store.set('report-signature', e.target.textContent));
+  lastR = R;
   document.title = `דוח חודשי — ר״ח ${mName} ${R.yearStr}`;
 }
 
 // ═══════════════════════════════════════════════════════════════
 // CONTROLS
 // ═══════════════════════════════════════════════════════════════
-function fillMonthSel() {
-  const names = ReportEngine.monthNames(state.y);
-  $('monthSel').innerHTML = names.map((n, i) => `<option value="${i}">${n}</option>`).join('');
-  $('monthSel').value = state.mi;
-  let yo = '';
-  for (let y = state.y - 10; y <= state.y + 10; y++) yo += `<option value="${y}">${hebYearDigits(y)}</option>`;
-  $('yearSel').innerHTML = yo;
-  $('yearSel').value = state.y;
+// Year type (as in the yearly table): Hebrew = Hebrew year + month;
+// Gregorian = Gregorian year + month (the month whose conjunction falls in it).
+let yearMode = 'heb', lastR = null;
+function setStatus(msg, type) { $('status').innerHTML = msg ? `<div class="status ${type || 'info'}">${msg}</div>` : ''; }
+
+function getLocation() {
+  const v = $('locSel').value;
+  if (v === 'CUSTOM' || v === 'GPS') {
+    return {
+      name: v === 'GPS' ? 'מיקום נוכחי' : 'מיקום מותאם',
+      lat: parseFloat($('customLat').value), lon: parseFloat($('customLon').value),
+      tz: parseFloat($('customTz').value) || 0, zone: v === 'GPS' ? gpsZone : null,
+      alt: parseFloat($('customAlt').value) || 0,
+    };
+  }
+  return LOCS[v];
 }
+let gpsZone = null;
+function requestGPS() {
+  if (!navigator.geolocation) { setStatus('הדפדפן אינו תומך במיקום GPS', 'error'); $('locSel').value = 'CUSTOM'; return; }
+  setStatus('🔍 מאתר מיקום...');
+  navigator.geolocation.getCurrentPosition(pos => {
+    $('customLat').value = Math.round(pos.coords.latitude*1000)/1000;
+    $('customLon').value = Math.round(pos.coords.longitude*1000)/1000;
+    try { gpsZone = Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch (e) { gpsZone = null; }
+    $('customTz').value = Math.round(-new Date(new Date().getFullYear(), 0, 1).getTimezoneOffset()/60);
+    $('customAlt').value = 0;
+    setStatus('');
+    go(state.y, state.mi);
+  }, err => {
+    setStatus(err.code === 1 ? 'הגישה למיקום נדחתה — אנא אפשר גישה בהגדרות הדפדפן' : 'לא ניתן לאתר מיקום כרגע', 'error');
+    $('locSel').value = 'CUSTOM'; onLocChange(false);
+  }, {enableHighAccuracy: false, timeout: 10000, maximumAge: 60000});
+}
+function onLocChange(run = true) {
+  const v = $('locSel').value, custom = v === 'CUSTOM' || v === 'GPS';
+  $('customLoc').classList.toggle('active', custom);
+  $('southGrp').style.display = custom || inIsrael(LOCS[v] || {}) ? '' : 'none';
+  if (v === 'GPS') { requestGPS(); return; }
+  if (!custom) store.set('report-loc', v);
+  if (run && !custom) go(state.y, state.mi);
+}
+
+// Fill the year/month fields from the Hebrew month being shown
+function syncFields() {
+  if (yearMode === 'heb') {
+    $('yearLabel').textContent = 'שנה עברית';
+    $('yearIn').min = 5600; $('yearIn').max = 5900;
+    $('yearIn').value = state.y;
+    $('monthSel').innerHTML = ReportEngine.monthNames(state.y).map((n, i) => `<option value="${i}">${n}</option>`).join('');
+    $('monthSel').value = state.mi;
+  } else {
+    $('yearLabel').textContent = 'שנה לועזית';
+    $('yearIn').min = 1839; $('yearIn').max = 2139;
+    $('monthSel').innerHTML = GREG_MONTHS.map((n, i) => `<option value="${i+1}">${n}</option>`).join('');
+    if (lastR && lastR.hy === state.y && lastR.mi === state.mi) {
+      $('yearIn').value = lastR.conj.y; $('monthSel').value = lastR.conj.m;
+    }
+  }
+}
+// Read the fields and show that month
+function calcFromFields() {
+  const yv = parseInt($('yearIn').value), mv = parseInt($('monthSel').value);
+  if (isNaN(yv) || isNaN(mv)) { setStatus('נתונים חסרים', 'error'); return; }
+  if (yearMode === 'heb') {
+    const n = ReportEngine.monthNames(yv).length;
+    go(yv, Math.min(mv, n - 1));
+  } else {
+    const t = ReportEngine.targetForGregorian(yv, mv);
+    go(t.y, t.mi);
+  }
+}
+function setYearMode(mode) {
+  yearMode = mode;
+  $('toggleHeb').classList.toggle('active', mode === 'heb');
+  $('toggleGreg').classList.toggle('active', mode === 'greg');
+  store.set('report-yearmode', mode);
+  syncFields();
+}
+
 function go(y, mi, push = true) {
   state = {y, mi};
-  fillMonthSel();
+  syncFields();
+  const loc = getLocation();
+  if (!loc || isNaN(loc.lat) || isNaN(loc.lon)) { setStatus('מיקום לא תקין', 'error'); return; }
   $('paper').innerHTML = '<div class="loading">מחשב את הדוח…</div>';
   setTimeout(() => {
-    try { render(); }
+    try { render(); if (yearMode === 'greg') syncFields(); if (!/error/.test($('status').innerHTML)) setStatus(''); }
     catch (e) { $('paper').innerHTML = `<div class="loading">שגיאה בחישוב: ${esc(e.message)}</div>`; console.error(e); }
   }, 20);
   if (push) {
     const u = new URL(location.href);
     u.searchParams.set('y', y); u.searchParams.set('m', mi);
-    u.searchParams.set('loc', $('locSel').value);
+    const v = $('locSel').value;
+    if (LOCS[v]) u.searchParams.set('loc', v); else u.searchParams.delete('loc');
     history.replaceState(null, '', u);
   }
 }
 
+$('toggleHeb').onclick = () => setYearMode('heb');
+$('toggleGreg').onclick = () => setYearMode('greg');
 $('prevBtn').onclick = () => { const p = ReportEngine.prevMonth(state.y, state.mi); go(p.y, p.mi); };
 $('nextBtn').onclick = () => { const n = ReportEngine.nextMonth(state.y, state.mi); go(n.y, n.mi); };
-$('monthSel').onchange = () => go(state.y, +$('monthSel').value);
-$('yearSel').onchange = () => {
-  const y = +$('yearSel').value, n = ReportEngine.monthNames(y).length;
-  go(y, Math.min(state.mi, n - 1));
-};
-$('locSel').onchange = () => { store.set('report-loc', $('locSel').value); go(state.y, state.mi); };
+$('monthSel').onchange = calcFromFields;
+$('yearIn').onchange = calcFromFields;
+$('yearIn').onkeydown = e => { if (e.key === 'Enter') calcFromFields(); };
+$('calcBtn').onclick = calcFromFields;
+$('locSel').onchange = () => onLocChange(true);
 $('southSel').onchange = () => { store.set('report-south', $('southSel').value); go(state.y, state.mi); };
 $('todayBtn').onclick = () => { const t = ReportEngine.currentTarget(); go(t.y, t.mi); };
 
@@ -749,10 +886,15 @@ $('todayBtn').onclick = () => { const t = ReportEngine.currentTarget(); go(t.y, 
   if (LOCS[locQ]) $('locSel').value = locQ;
   const sQ = store.get('report-south', 'S-HZK');
   if (sQ === '' || LOCS[sQ]) $('southSel').value = sQ;
+  onLocChange(false);
   const t = ReportEngine.currentTarget();
   const y = parseInt(q.get('y')) || t.y;
   let mi = q.has('m') ? parseInt(q.get('m')) : t.mi;
   if (!(mi >= 0 && mi < ReportEngine.monthNames(y).length)) mi = 0;
+  state = {y, mi};
+  yearMode = store.get('report-yearmode', 'heb') === 'greg' ? 'greg' : 'heb';
+  $('toggleHeb').classList.toggle('active', yearMode === 'heb');
+  $('toggleGreg').classList.toggle('active', yearMode === 'greg');
   go(y, mi, false);
 })();
 </script>

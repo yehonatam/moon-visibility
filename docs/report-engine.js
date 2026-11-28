@@ -381,7 +381,14 @@
     return { y, mi };
   }
 
-  const api = { roshChodesh, karaiteDate, buildMonth, currentTarget, prevMonth, nextMonth, monthNames, heYear, civilInfo, DAYS };
+  // The month whose conjunction is the first one on or after the 1st of a Gregorian month
+  function targetForGregorian(gy, gm) {
+    const k = conjunctionsAround(dateToJD(gy, gm, 1, 0)).kNext;
+    const mo = monthOfLunation(k);
+    return { y: mo.y, mi: mo.mi };
+  }
+
+  const api = { targetForGregorian, roshChodesh, karaiteDate, buildMonth, currentTarget, prevMonth, nextMonth, monthNames, heYear, civilInfo, DAYS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ReportEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);
