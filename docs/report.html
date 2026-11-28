@@ -133,7 +133,7 @@
 
   .loading { text-align: center; padding: 60px 20px; color: var(--muted); }
 
-  @media (max-width: 760px) {
+  @media screen and (max-width: 760px) {
     .header h1 { font-size: 1.5rem; }
     .tiles { grid-template-columns: repeat(2, 1fr); padding: 14px 14px 4px; }
     .section { padding: 14px 16px 6px; }
@@ -142,18 +142,49 @@
     .hero .hero-moon { display: none; }
   }
 
+  /* Print: exactly two A4 pages — page 1: dawn & conjunction, page 2: evenings & comparison */
   @media print {
-    @page { size: A4; margin: 10mm; }
-    body { background: #fff; }
-    .header, .controls, .no-print, .hint { display: none !important; }
-    .paper { box-shadow: none; margin: 0; max-width: none; border-radius: 0; }
+    @page { size: A4; margin: 8mm 10mm; }
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .notes { border: none; padding: 0; min-height: 0; }
+    body { background: #fff; font-size: 9.5pt; line-height: 1.4; }
+    .header, .controls, .no-print, .hint, .print-hide { display: none !important; }
+    .paper { box-shadow: none; margin: 0; max-width: none; border-radius: 0; background: #fff; overflow: visible; }
+    .hero { padding: 8px 12px 9px; border-radius: 8px; }
+    .hero .hero-moon { display: none; }
+    .hero .bsd { top: 6px; right: 10px; font-size: 8pt; }
+    .hero .blessing, .hero .sub { font-size: 8.5pt; }
+    .hero h2 { font-size: 20pt; line-height: 1.2; }
+    .hero .month-title { margin-top: 4px; font-size: 11.5pt; padding: 1px 16px; }
+    .rc-banner { padding: 4px 8px; font-size: 10pt; }
+    .tiles { grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 7px 0 0; }
+    .tile { padding: 4px 8px; border-radius: 8px; }
+    .tile .k, .tile .s { font-size: 7.5pt; }
+    .tile .v { font-size: 11pt; }
+    .section { padding: 6px 0 0; }
+    .section h3 { font-size: 12pt; margin-bottom: 3px; }
+    .section h4 { font-size: 10pt; margin: 4px 0 2px; }
+    .para { font-size: 9.5pt; margin-bottom: 3px; }
+    .tag { font-size: 7.5pt; padding: 0 6px; }
+    .callout { padding: 3px 8px; margin: 3px 0 5px; }
+    .notes { border: none; padding: 0; min-height: 0; font-size: 9.5pt; }
     .notes:empty { display: none; }
+    .diagram { margin: 4px 0 5px; border-radius: 8px; }
+    .diagram svg { max-height: 62mm; width: auto; max-width: 100%; margin: 0 auto; }
+    .diagram.east svg { max-height: 100mm; }
+    .diagram .cap { font-size: 7.5pt; padding: 2px 8px; line-height: 1.3; }
+    .cmp-wrap { grid-template-columns: 1.45fr 1fr; gap: 8px; }
+    table.cmp { font-size: 8pt; }
+    table.cmp th { padding: 2px 4px; font-size: 7.5pt; }
+    table.cmp th small { font-size: 6.5pt; }
+    table.cmp td { padding: 1px 4px; }
+    .footer { padding: 4px 0 0; margin-top: 4px; }
+    .footer .bless { font-size: 13pt; }
+    .footer .sig { margin-top: 0; padding: 0; font-size: 9pt; }
+    .meta { font-size: 6.5pt; padding: 0; }
     .page-break { break-before: page; }
-    .diagram, .tile, table.cmp, .callout, .timeline { break-inside: avoid; }
-    .timeline { overflow: visible; flex-wrap: wrap; }
+    .diagram, .tile, table.cmp, .callout, .tiles { break-inside: avoid; }
   }
+
 </style>
 </head>
 <body>
@@ -615,7 +646,7 @@ function render() {
       <div class="s">לפי קריטריון Yallop · ${esc(loc.name)}</div></div>
   </div>
 
-  <div class="section">
+  <div class="section print-hide">
     <h3>ציר הימים סביב המולד</h3>
     ${timelineHTML(R)}
   </div>
@@ -631,7 +662,7 @@ function render() {
     <h3>הסבר נתונים אסטרונומיים הסמוכים לר״ח ${esc(mName)}</h3>
     <h4>תצפית סוף החודש — הירח הישן במזרח לפני הזריחה</h4>
     ${morningsHTML(R)}
-    ${eastSvg ? `<div class="diagram">${eastSvg}<div class="cap">מיקום הירח בזמן זריחת השמש בבקרים שלפני המולד (${esc(loc.name)}, ${timeNote}, גובה הצופה ${loc.alt} מ׳). מסגרת אדומה — ירח שזורח לפני השמש אך אינו נראה. הקווים המקווקווים: מסלול הירח מנקודת זריחתו. עובי החרמש מוגדל לצורך המחשה.</div></div>` : ''}
+    ${eastSvg ? `<div class="diagram east">${eastSvg}<div class="cap">מיקום הירח בזמן זריחת השמש בבקרים שלפני המולד (${esc(loc.name)}, ${timeNote}, גובה הצופה ${loc.alt} מ׳). מסגרת אדומה — ירח שזורח לפני השמש אך אינו נראה. הקווים המקווקווים: מסלול הירח מנקודת זריחתו. עובי החרמש מוגדל לצורך המחשה.</div></div>` : ''}
     <h4>יום המולד</h4>
     ${conjDayHTML(R)}
   </div>
