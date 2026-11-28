@@ -385,8 +385,9 @@ function horizonDiagram(side, sun, items, sunLabel) {
     if (it.horizonAz == null || !it.horizonLabel) return;
     s += `<text x="${X(it.horizonAz)}" y="${y0 - 8 - (idx % 2)*14}" fill="#ffe7a0" font-size="11.5" text-anchor="middle" opacity=".9">${esc(it.horizonLabel)}</text>`;
   });
-  // moons + callouts
-  for (const it of items) {
+  // moons + callouts (boxes are nudged up/down so they never overlap each other)
+  const placed = [];
+  for (const it of [...items].sort((a, b) => a.alt - b.alt)) {   // lowest first, so boxes stack in order
     const cx = X(it.az), cy = Y(it.alt);
     s += moonSVG(cx, cy, 11, it.illum, it.limb, {glow: true});
     const lines = [it.title, ...it.lines];
@@ -396,6 +397,15 @@ function horizonDiagram(side, sun, items, sunLabel) {
     let bx = onLeft ? cx - 26 - w : cx + 26;
     bx = Math.max(6, Math.min(W - w - 6, bx));
     let by = Math.max(6, Math.min(y0 - h - 6, cy - h/2));
+    const hit = y => placed.some(p => bx < p.x + p.w + 6 && bx + w + 6 > p.x && y < p.y + p.h + 6 && y + h + 6 > p.y);
+    if (hit(by)) {
+      for (let off = 6; off < 400; off += 6) {
+        const up = by - off, dn = by + off;
+        if (up >= 6 && !hit(up)) { by = up; break; }
+        if (dn <= y0 - h - 6 && !hit(dn)) { by = dn; break; }
+      }
+    }
+    placed.push({ x: bx, y: by, w, h });
     const ax = onLeft ? bx + w : bx;
     s += `<line x1="${cx + (onLeft ? -13 : 13)}" y1="${cy}" x2="${ax}" y2="${by + h/2}" stroke="#fff" stroke-opacity=".45" stroke-dasharray="2 3"/>
       <g><rect x="${bx}" y="${by}" width="${w}" height="${h}" rx="9" fill="#0d1230" fill-opacity=".82" stroke="${it.color || '#e8d5b7'}" stroke-opacity=".8"/>
@@ -452,9 +462,8 @@ function verdictText(e) {
 function gradeTag(cls, text) { return `<span class="tag ${cls}">${esc(text)}</span>`; }
 
 function morningsHTML(R) {
-  const conjDate = R.conjDay.date;
-  const shown = R.mornings.filter(m => m.lagMin > 0 && m.date !== conjDate && (R.diagMornings.includes(m) || m.role === 'none'));
-  return shown.map(m => {
+  // Exactly the mornings drawn in the dawn diagram, in the same order
+  return R.diagMornings.map(m => {
     const role = m.role === 'last' ? `<span class="tag last">זוהי תצפית סוף החודש</span>`
                : m.role === 'prep' ? `<span class="tag prep">הכנה לתצפית סוף החודש</span>` : '';
     const weak = m.role === 'none' ? ` ${gradeTag(m.grade.cls, m.grade.text)}` : '';
@@ -468,7 +477,7 @@ function conjDayHTML(R) {
   let t = `${dayRef(c)}, `;
   if (c.moonriseRelMin != null && c.moonriseRelMin > 0)
     t += `זורחת השמש בשעה ${c.sunrise}, וכעבור ${r0(c.moonriseRelMin)} דקות זורח הירח כשחלקו המואר ${f2(c.illumAtSunrise)}%. `;
-  else if (c.moonriseRelMin != null)
+  else if (c.moonriseRelMin != null && !R.diagMornings.some(m => m.date === c.date))   // already described above
     t += `זורח הירח בשעה ${c.moonrise}, ${r0(-c.moonriseRelMin)} דקות לפני זריחת השמש, וחלקו המואר ${f2(c.illumAtSunrise)}% בלבד — אין אפשרות ראייה. `;
   const below = c.eclLat < 0 ? 'מתחת' : 'מעל';
   t += `במהלך סיבוב הירח סביב כדור הארץ, בשעה <b>${c.conjTime}</b> (המולד האסטרונומי) יחלוף הירח ${Math.abs(c.eclLat).toFixed(2)}° ${below} למישור המלקה, וחלקו המואר יתמזער ל-${f2(c.illumAtConj)}%. `;
