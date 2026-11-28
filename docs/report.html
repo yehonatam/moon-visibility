@@ -703,7 +703,7 @@ function render() {
     <div class="bless">חודש מבורך</div>
     <div class="sig" id="sig" contenteditable="true">${esc(sig)}</div>
   </div>
-  <div class="meta">הדוח חושב אוטומטית לפי אלגוריתמים של Meeus (Astronomical Algorithms) · מיקום: ${esc(loc.name)} (${loc.lat}°, ${loc.lon}°) · הערכת ראייה לפי Yallop. · התאריכים העבריים לפי הלוח הקראי: ראש החודש מתחיל בשקיעה הראשונה שבה הירח החדש צפוי להיראות בעין (Yallop A/B) ב${esc(loc.name)}, והחודש בן 29 או 30 יום.</div>`;
+  <div class="meta">הדוח חושב אוטומטית לפי אלגוריתמים של Meeus (Astronomical Algorithms) · מיקום: ${esc(loc.name)} (${loc.lat}°, ${loc.lon}°) · הערכת ראייה לפי Yallop.</div>`;
 
   $('notes').addEventListener('input', e => store.set(noteKey, e.target.innerHTML));
   $('sig').addEventListener('input', e => store.set('report-signature', e.target.textContent));
