@@ -168,6 +168,7 @@
     .callout { padding: 3px 8px; margin: 3px 0 5px; }
     .notes { border: none; padding: 0; min-height: 0; font-size: 9.5pt; }
     .notes:empty { display: none; }
+    .notes-section:has(.notes:empty) { display: none; }
     .diagram { margin: 4px 0 5px; border-radius: 8px; }
     .diagram svg { max-height: 62mm; width: auto; max-width: 100%; margin: 0 auto; }
     .diagram.east svg { max-height: 80mm; }
@@ -540,20 +541,6 @@ function bestTimeStr(e, loc) {
   return new Date(ms).toLocaleTimeString('he-IL', {hour: '2-digit', minute: '2-digit', timeZone: loc.zone || 'UTC'});
 }
 
-// Summary of the previous month (computed) for the "observation reports" section
-function prevSummaryHTML(P) {
-  const last = P.mornings.find(m => m.role === 'last');
-  const fe = P.evenings[P.firstPossible] || null;
-  const parts = [];
-  if (last) parts.push(`<p class="para">${dayRef(last)} — תצפית סוף החודש: הירח זרח בשעה ${last.moonrise}, ${r0(last.lagMin)} דקות לפני השמש, חלקו המואר בזמן זריחת השמש ${f2(last.atSunrise.illum)}%.</p>`);
-  const obs = P.evenings[P.obsIdx];
-  if (fe && fe !== obs)
-    parts.push(`<p class="para">${dayRef(fe)} — הירח בערב הראשון: החלק המואר ${f2(fe.atSunset.illum)}%, שרות הירח ${r0(fe.lagMin)} דקות. ${gradeTag(fe.assess.cls, fe.assess.text)}</p>`);
-  if (obs && obs.lagMin > 0)
-    parts.push(`<p class="para">${dayRef(obs)} — ערב הראייה, שבו התחיל ראש חודש ${esc(P.monthName)}: החלק המואר ${f2(obs.atSunset.illum)}%, שרות הירח ${r0(obs.lagMin)} דקות. ${gradeTag(obs.assess.cls, obs.assess.text)}</p>`);
-  return parts.join('');
-}
-
 // ═══════════════════════════════════════════════════════════════
 // TIMELINE
 // ═══════════════════════════════════════════════════════════════
@@ -597,7 +584,6 @@ function render() {
   const {y, mi} = state;
   const R = ReportEngine.buildMonth(y, mi, loc, south && south !== loc ? south : null);
   const pm = ReportEngine.prevMonth(y, mi);
-  const P = ReportEngine.buildMonth(pm.y, pm.mi, loc, null);
   const mName = R.monthName, prevName = R.prevName;
   const rcD = R.rcDays[0], rcE = R.rcInfo.eve;
   const rcBanner = R.rcInfo.status === 'sighted'
@@ -673,9 +659,8 @@ function render() {
     ${timelineHTML(R)}
   </div>
 
-  <div class="section">
+  <div class="section notes-section">
     <h3>דיווחי תצפיות הסמוכות לחודש ${esc(prevName)} ${R.prevYearStr}</h3>
-    ${prevSummaryHTML(P)}
     <div class="notes" id="notes" contenteditable="true" data-placeholder="כאן אפשר להוסיף דיווחי תצפיות (מי ראה, היכן ומתי)…">${notes}</div>
     <div class="hint no-print">✎ הטקסט נשמר אוטומטית בדפדפן הזה ויופיע בהדפסה.</div>
   </div>
