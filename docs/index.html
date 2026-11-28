@@ -97,6 +97,7 @@
   .row-month td { background: #dce6f1; font-weight: 700; }
   .row-day1 td { background: #eef4fb; }
   .row-day2 td { background: #f8fafd; }
+  .row-day3 td { background: #fdfefe; }
   .sep-row td { background: #2c3e6b; height: 3px; padding: 0; }
   .vis-yes  { background: #c6efce !important; color: #1e5c2e; font-weight: 700; }
   .vis-maybe{ background: #ffeb9c !important; color: #7d5a00; }
@@ -392,7 +393,7 @@ function calculate() {
         if (testSS !== null && testSS < conjJD) baseJD += 1;
 
         const days = [];
-        for (let delta=0; delta<2; delta++) {
+        for (let delta=0; delta<3; delta++) {
           const og = jdToGregorian(baseJD + delta);
           const vis = visibilityAtSunset(og.year, og.month, og.day, loc.lat, loc.lon, loc.alt);
           if (!vis) { days.push(null); continue; }
@@ -421,12 +422,16 @@ function calculate() {
             assess: assess(vis),
           });
         }
+        const conjR1 = moonPosition(tt(conjJD)).lat;   // moon ecliptic latitude at the conjunction
         data.push({
           heb: monthNames[mi],
           conjDate: formatDate(C.y, C.m, C.d),
           conjDay: DAYS_HEB[C.dow],
           conjTime: hhmm(C),
           conjOff: C.off,
+          // At the conjunction L1 = 0, so ARCL = |R1| and the lit fraction is (1 - cos R1)/2
+          conjR1: conjR1.toFixed(2),
+          conjIllum: ((1 - Math.cos(conjR1*Math.PI/180))/2*100).toFixed(3),
           days,
         });
       }
@@ -447,7 +452,7 @@ function calculate() {
 // ═══════════════════════════════════════════════════════════════
 const HEADERS = ['חודש','תאריך מחלף','יום','שעה','מהמחלף','שקיעה','שקיעת ירח','Lag (דק׳)',
   'אז׳ שמש','L1','R1','DAZ','ARCV','ARCL','% מואר','W′ חרמש (′)',
-  'ירח-ארץ אלפי ק"מ','Yallop q','Odeh V','הערכה','תאריך יום א\'','יום','תאריך יום ב\'','יום'];
+  'ירח-ארץ אלפי ק"מ','Yallop q','Odeh V','הערכה','תאריך יום א\'','יום','תאריך יום ב\'','יום','תאריך יום ג\'','יום'];
 
 function timeNote(loc) {
   return loc.zone ? `שעון מקומי (${loc.zone}, כולל שעון קיץ)` : `שעון קבוע ${offStr(loc.tz)}`;
@@ -475,16 +480,20 @@ function renderTable(data, hebYear, loc) {
         ${td(d.W)} ${td(d.dist)} ${td(d.q + ' ' + d.yallop)} ${td(d.odehV + ' ' + d.odeh)}
         ${td(d.assess.text, d.assess.cls)}`;
 
+  const empty = n => '<td></td>'.repeat(n);
+  const nDays = 3;
   for (const m of data) {
-    const d1 = m.days[0], d2 = m.days[1];
+    // Conjunction row: R1 (moon latitude) and illuminated % at the moment of conjunction
     html += `<tr class="row-month">
       ${td(m.heb)} ${td(m.conjDate)} ${td(m.conjDay)} ${td(m.conjTime)}
-      ${Array(HEADERS.length-4).fill('<td></td>').join('')}
+      ${empty(6)} ${td(m.conjR1)} ${empty(3)} ${td(m.conjIllum)}
+      ${empty(HEADERS.length - 15)}
     </tr>`;
-    if (d1) html += `<tr class="row-day1"><td></td><td></td><td></td><td></td>
-        ${dayCells(d1)} ${td(d1.date)} ${td(d1.dayName)} <td></td><td></td></tr>`;
-    if (d2) html += `<tr class="row-day2"><td></td><td></td><td></td><td></td>
-        ${dayCells(d2)} <td></td><td></td> ${td(d2.date)} ${td(d2.dayName)}</tr>`;
+    m.days.forEach((d, di) => {
+      if (!d) return;
+      html += `<tr class="row-day${di+1}">${empty(4)}
+        ${dayCells(d)} ${empty(2*di)} ${td(d.date)} ${td(d.dayName)} ${empty(2*(nDays-1-di))}</tr>`;
+    });
     html += `<tr class="sep-row"><td colspan="${HEADERS.length}"></td></tr>`;
   }
   html += '</tbody>';
@@ -512,7 +521,7 @@ function downloadExcel() {
   rows.push([`ריכוז נתונים ראיית הירח — ${hebYearDigits(hebYear)} | ${loc.name} | ${timeNote(loc)}`]);
   rows.push(HEADERS);
   for (const m of data) {
-    rows.push([m.heb, m.conjDate, m.conjDay, m.conjTime]);
+    rows.push([m.heb, m.conjDate, m.conjDay, m.conjTime, '', '', '', '', '', '', num(m.conjR1), '', '', '', num(m.conjIllum)]);
     for (let di=0; di<m.days.length; di++) {
       const d = m.days[di];
       if (!d) { rows.push(['','','','','—']); continue; }
@@ -522,6 +531,7 @@ function downloadExcel() {
         num(d.W), num(d.dist), num(d.q), num(d.odehV), d.assess.text,
         di===0?d.date:'', di===0?d.dayName:'',
         di===1?d.date:'', di===1?d.dayName:'',
+        di===2?d.date:'', di===2?d.dayName:'',
       ]);
     }
     rows.push([]);
